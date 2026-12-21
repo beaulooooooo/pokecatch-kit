@@ -1,0 +1,12 @@
+#!name=PokeCatch x8 实时修改
+#!desc=直接注入官方 PokeCatch PWA 应用 (v2.0.5)：精修横屏侧栏/通知/精灵大小、手机输入防放大、异色团体战 100% 必捕、徘徊必闪必捕与 x5/x8/x10 加速。
+
+[Header Rewrite]
+^https://pokecatch-online\.app/boot\.js header-del If-None-Match
+^https://pokecatch-online\.app/boot\.js header-del If-Modified-Since
+
+[Script]
+PokeCatchInject = type=http-response,pattern=^https://pokecatch-online\.app/boot\.js,requires-body=1,max-size=1048576,timeout=10,script-path=pokecatch_surge_inject.js
+
+[MITM]
+hostname = %APPEND% pokecatch-online.app

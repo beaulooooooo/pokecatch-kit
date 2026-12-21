@@ -1,0 +1,27 @@
+PokéCatch · iPhone 官方主屏幕 App + Surge 实时修改安装说明 (v1.21.0)
+====================================================================
+
+【原理说明】
+- 官方“添加到主屏幕”的 PokéCatch PWA 每次启动都会向网络请求 https://pokecatch-online.app/boot.js（官方自带 Cache-Control: no-cache，且不被 sw.js 缓存）。
+- Surge 通过 MitM 在 boot.js 返回给官方 App 前，把 v1.21.0 修改脚本拼在最前面注入，从而实现：
+  1. 直接点击官方“添加到主屏幕”的图标即可实时使用 ×8 稳定加速、一击必杀、必闪、必捕、自动下一关、改档。
+  2. 完全保留官方 App 原有登录态、本地存档和云同步，无需迁移进度。
+  3. 停用模块后重开官方 App 立即恢复纯净官方版。
+
+【安装步骤（iPhone Surge）】
+1. 确保 Surge 已开启 MitM 并信任 CA 证书：
+   - Surge 首页 → MitM → 打开 MitM 开关 → 生成并安装证书。
+   - iPhone 系统「设置 → 通用 → 关于本机 → 证书信任设置」中打开 Surge CA 证书的完全信任。
+2. 将以下两个文件传到 iPhone（隔空投送 / 文件 App / iCloud Drive）：
+   - pokecatch_surge_inject.js
+   - PokeCatch-x8.sgmodule
+3. 放入 Surge 配置目录：
+   - 打开 iPhone「文件」App → 找到「iCloud 云盘 → Surge」（或「我的 iPhone → Surge」，取决于你 Surge 配置文件存放位置）。
+   - 把 pokecatch_surge_inject.js 直接放到这个 Surge 根目录（与你当前使用的 .conf 配置文件同目录）。
+   - 把 PokeCatch-x8.sgmodule 也放到同目录，或在 Surge 里点「模块 → 安装新模块 → 从本地文件选择 PokeCatch-x8.sgmodule」。
+4. 在 Surge「模块」页面勾选启用「PokéCatch 官方 App 实时修改 (×8 稳定版)」。
+5. 上滑彻底划掉后台已打开的官方 PokéCatch App，再从主屏幕重新点开官方 PokéCatch 图标即可看到右侧浮钮与速度栏 ×8 按钮！
+
+【排查】
+- 如果重开后没出现浮钮：打开 Surge「最近请求」，搜 boot.js，确认该请求已被 MitM 解密（不是 CONNECT 隧道直连）且下方显示触发了脚本 PokéCatch-Inject。
+- 如果显示脚本找不到文件：确认 pokecatch_surge_inject.js 放在了 Surge 当前配置所在目录（或把 .sgmodule 里的 script-path 改为你的脚本 URL / 实际相对路径）。

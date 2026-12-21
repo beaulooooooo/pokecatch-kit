@@ -2,7 +2,7 @@
 // @name         PokéCatch · 原档编辑器 (×5/×8/×10 稳定版 / 手机全屏优化)
 // @namespace    https://pokecatch-online.app/
 // @version      2.0.5
-// @description  精修横屏侧栏单行文字与完整图标 + 紧凑顶部通知与精灵卡片 + 手机输入防放大 + 异色团体战 100% + 徘徊必闪必捕 + ×5/×8/×10。
+// @description  全功能免刷新实时修改：×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、添加精灵、手机横屏适配与输入防放大。
 // @match        https://pokecatch-online.app/
 // @match        https://pokecatch-online.app/index.html
 // @run-at       document-start

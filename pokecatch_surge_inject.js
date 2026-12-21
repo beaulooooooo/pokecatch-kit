@@ -1,6 +1,5 @@
 // PokéCatch · Surge iOS/macOS 官方 PWA 实时注入脚本 v2.0.5
 // 拦截 https://pokecatch-online.app/boot.js（响应头自带 Cache-Control: no-cache，不被 sw.js 缓存）
-// 在游戏初始化前注入 v2.0.5：精修横屏侧栏单行与完整图标、缩小顶部通知与精灵卡片、手机输入防放大、异色团体战 100%、徘徊必闪必捕
 (() => {
   if (typeof $response === "undefined" || !$response) { $done({}); return; }
   const status = Number($response.status || 200);
@@ -19,8 +18,5 @@
   }
   headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
 
-  $done({
-    headers,
-    body: INJECT_CODE + "\n;" + body
-  });
+  $done({ headers, body: INJECT_CODE + "\n;" + body });
 })();

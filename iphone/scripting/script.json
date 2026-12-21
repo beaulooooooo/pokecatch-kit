@@ -1,0 +1,12 @@
+{
+  "name": "PokéCatch 全屏版",
+  "localizedNames": {
+    "zh": "PokéCatch 全屏版 (×8)",
+    "en": "PokéCatch Fullscreen (x8)"
+  },
+  "description": "在 iPhone Scripting 中以全屏模式运行 PokéCatch，内置原档编辑器 v2.0.5。",
+  "version": "2.0.5",
+  "color": "rgba(184, 245, 139, 1)",
+  "icon": "gamecontroller.fill",
+  "runInApp": true
+}

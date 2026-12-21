@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PokéCatch 原档编辑器</title>
+<link rel="stylesheet" href="popup.css">
+<script src="popup.js" defer></script>
+</head>
+<body>
+<header>
+  <img src="icons/48.png" alt="" width="44" height="44">
+  <div><h1>PokéCatch</h1><p>原档编辑器</p></div>
+  <span id="version">1.25</span>
+</header>
+<main>
+  <section aria-live="polite" aria-atomic="true">
+    <h2 id="state">正在查找游戏页面…</h2>
+    <p id="info">pokecatch-online.app</p>
+  </section>
+  <button id="primary" disabled>请稍候</button>
+  <button id="hold" hidden>暂停辅助</button>
+  <div id="key"><span>打开游戏内面板</span><span><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></span></div>
+</main>
+<footer>修改前请核对当前队伍与存档，留意云同步。</footer>
+</body>
+</html>

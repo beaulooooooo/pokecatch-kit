@@ -1,0 +1,28 @@
+PokéCatch · iPhone 全屏模式脚本 v1.21.0 使用说明
+==================================================
+
+本目录提供两种 iPhone 使用方式，二选一即可（内置相同的 v1.21.0 稳定 ×8 与防卡顿核心）：
+
+【方式一：iOS Scripting App 真全屏 WebView（推荐）】
+1. 将 PokeCatch-Fullscreen.scripting 发送到 iPhone（隔空投送 / 文件 App / 微信文件）。
+2. 在 iPhone 上点击该文件，选择用“Scripting”打开并导入脚本。
+   （如手动新建脚本：在 Scripting 中新建项目，将 PokeCatch-Scripting-Fullscreen/index.tsx 全文粘贴覆盖到 index.tsx 即可。）
+3. 在 Scripting 中点击运行即可进入无地址栏真全屏模式，在浮钮面板或游戏速度栏点击“×8”即可锁定稳定八倍速。
+   - 使用持久化 WebView，登录态和本地存档会自动保留。
+   - 已禁用下拉回弹、侧滑返回和长按预览，避免全屏游玩误触与卡顿。
+
+【方式二：Safari 浏览器用户脚本（Scripting Safari 扩展 / Stay / Userscripts）】
+1. 将 PokeCatch-iPhone-Fullscreen.user.js 发送到 iPhone。
+2. 导入到 Scripting 的 Safari 扩展（或 Stay / Userscripts 扩展）中并启用。
+3. 在 Safari 打开 https://pokecatch-online.app/ 刷新即可生效。
+
+【主要修复内容（v1.21.0）】
+1. 稳定 ×8 倍速：
+   - 启动阶段自动扩容游戏 Adventure 步进令牌桶（单步下限从 104ms 提升至 26ms），解决高倍速下令牌耗尽导致的忽快忽慢。
+   - 直接锁定游戏引擎倍率 SPEED_PACE 为 8，移除原版基于离线 ACTION_MS 的动态抖动校准与 5 秒假性过载降速。
+   - 移除 patch window.setTimeout 的旧兼容分支，避免触发游戏内置监控记录。
+2. 手机端全屏防卡顿：
+   - 移除 24~50ms 高频轮询定时器与热路径 DOM 查询，改用零开销内存态校验。
+   - 移除触摸屏 pointerdown/touchstart 触发的假暂停与强制布局回流（checkVisibility/getComputedStyle/getClientRects）。
+   - 改用 MutationObserver 精准监听 #modal-root 和 #screen-adventure 切换，开关弹窗零延迟恢复 ×8。
+   - 悬浮球改用 GPU transform 拖动与 contain 图层隔离，全屏/移动端自动关闭速度栏 backdrop-filter 模糊重绘。

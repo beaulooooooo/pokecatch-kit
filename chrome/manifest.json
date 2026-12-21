@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "PokéCatch · 原档编辑器",
+  "short_name": "PokéCatch",
+  "description": "在 PokéCatch 游戏页打开原档面板 v2.0.5：精修横屏侧栏文字与完整图标、缩小顶部通知与精灵卡片、手机输入防放大、异色团体战 100% 必捕、徘徊必闪必捕与 ×5/×8/×10 加速。",
+  "version": "2.0.5",
+  "minimum_chrome_version": "111",
+  "host_permissions": ["https://pokecatch-online.app/*"],
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "PokéCatch 原档编辑器",
+    "default_popup": "popup.html",
+    "default_icon": {"16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png"}
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://pokecatch-online.app/", "https://pokecatch-online.app/index.html"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false,
+      "js": ["editor.js"]
+    },
+    {
+      "matches": ["https://pokecatch-online.app/", "https://pokecatch-online.app/index.html"],
+      "run_at": "document_start",
+      "world": "ISOLATED",
+      "all_frames": false,
+      "js": ["bridge.js"]
+    }
+  ]
+}
