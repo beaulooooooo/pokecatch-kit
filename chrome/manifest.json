@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "PokéCatch Kit · 原档编辑器",
   "short_name": "PokéCatch Kit",
-  "description": "PokéCatch Kit v1.0.1：全平台免刷新实时辅助工具箱，横屏缩小版网页端全页面协调布局、×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、添加精灵与输入防放大。",
-  "version": "1.0.1",
+  "description": "PokéCatch Kit v1.0.2：修复横屏浮动队伍栏/出没框溢出/地下通道派遣弹窗与悬浮球误报红，全平台免刷新实时辅助工具箱。",
+  "version": "1.0.2",
   "minimum_chrome_version": "111",
   "host_permissions": ["https://pokecatch-online.app/*"],
   "icons": {

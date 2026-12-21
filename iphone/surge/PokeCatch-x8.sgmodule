@@ -1,5 +1,5 @@
 #!name=PokéCatch Kit
-#!desc=PokéCatch Kit v1.0.1：官方 PWA 免刷新实时辅助（×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、横屏全视野布局与输入防放大）。
+#!desc=PokéCatch Kit v1.0.2：官方 PWA 免刷新实时辅助（×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、横屏全视野布局与输入防放大）。
 
 [Header Rewrite]
 ^https://pokecatch-online\.app/boot\.js header-del If-None-Match

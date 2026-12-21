@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokéCatch Kit · 原档编辑器 (×5/×8/×10 稳定版 / 手机全屏优化)
 // @namespace    https://pokecatch-online.app/
-// @version      1.0.1
+// @version      1.0.2
 // @description  全功能免刷新实时修改：×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、添加精灵、手机横屏适配与输入防放大。
 // @match        https://pokecatch-online.app/
 // @match        https://pokecatch-online.app/index.html
@@ -10,7 +10,7 @@
 // @grant        none
 // @noframes
 // ==/UserScript==
-// PokéCatch Kit · v1.0.1 (横屏缩小版网页端全页面协调布局 / Chrome 扩展 / iPhone Surge / Scripting / Safari)
+// PokéCatch Kit · v1.0.2 (修复横屏浮动队伍栏/出没框溢出/地下通道派遣弹窗与悬浮球误报红 / 全端同步)
 (() => {
 'use strict';
 if (window.top !== window || location.origin !== 'https://pokecatch-online.app' ||
@@ -1987,7 +1987,7 @@ function fieldEncounters(game,request,doc,adventure,res,cfg,zones) {
       monCount:Array.isArray(s.mons)?s.mons.length:-1};
     current=rec;
     res.seen++;
-    if(!continuing&&request.shiny&&(mode.shiny||b.kind==='static')&&!b.enemies.some(m=>m?.shiny)) {
+    if(!continuing&&request.shiny&&!b.enemies.some(m=>m?.shiny)) {
       if(w.hp==null||w.hp>0) {
         const old=w.shiny;
         try {
@@ -2281,6 +2281,12 @@ function localRates(table,request,doc,idle=()=>false,onRoute=()=>true) {
       const i=s.mons.findIndex(m=>m&&String(m.uid)===uid&&String(m.id)===id);
       if(i>=0){anchorIndex=i;anchorId=uid;anchorDex=id;return true;}
     }
+    const stash=s.link?.stash?.mons;
+    if(Array.isArray(stash)){
+      for(const [uid,id] of request.a.ids){
+        if(stash.some(m=>m&&String(m.uid)===uid&&String(m.id)===id))return true;
+      }
+    }
     return false;
   }
   const field=fieldEncounters(game,request,doc,()=>adventure(true),results,cfg,table.LegendZones);
@@ -2503,7 +2509,7 @@ function localRates(table,request,doc,idle=()=>false,onRoute=()=>true) {
       for(const [key,word,handler,family] of [['shiny','闪光',shinyConfig,'shiny'],['catchAll','捕捉',captureConfig,'capture']]) {
         if(!request[key])continue;
         let mode=null;
-        try{mode=handler()||berryRate(family);}catch{}
+        try{mode=handler()||(key==='catchAll'&&catchInputs.has(cfg)?null:berryRate(family));}catch{}
         fallback[key]=!mode;
         checks.push([key,word,mode]);
       }
@@ -2980,7 +2986,7 @@ footer button.primary{flex:1;font-weight:740}
  <section id="card" role="dialog" aria-labelledby="labTitle" aria-modal="true">
   <header>
    <div>
-    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.0.1</small></h1>
+    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.0.2</small></h1>
     <p id="status" role="status">正在读取进度…</p>
    </div>
    <button id="close" aria-label="收起原档编辑器" type="button">×</button>
@@ -3374,18 +3380,28 @@ function mount() {
     '  html[data-pc-land="1"] #speed-btns[data-pc-has-speeds] > button { padding: 2px 4px !important; font-size: 10.5px !important; min-height: 22px !important; }',
     '  html[data-pc-land="1"] #screen-adventure .news-feed { height: 44px !important; min-height: 44px !important; max-height: 44px !important; margin-top: 4px !important; padding: 2px 6px !important; zoom: 0.78 !important; }',
     '  html[data-pc-land="1"] #app > main > .screen:not(#screen-adventure) { zoom: 0.68 !important; --topbar-h: 56px !important; }',
-    '  html[data-pc-land="1"] .team-mini { zoom: 0.68 !important; top: 56px !important; }',
+    '  html[data-pc-land="1"] .team-mini { zoom: 1 !important; top: var(--topbar-h) !important; padding: 3px 0 !important; gap: 4px !important; grid-template-columns: repeat(6, minmax(0, 86px)) !important; }',
+    '  html[data-pc-land="1"] .team-mini .slot { max-height: 44px !important; padding: 2px 3px 3px !important; border-radius: 7px !important; }',
+    '  html[data-pc-land="1"] .team-mini .slot .w { zoom: 0.44 !important; }',
+    '  html[data-pc-land="1"] .team-mini .slot .lv { font-size: 9px !important; }',
+    '  html[data-pc-land="1"] .team-mini .slot .name { display: none !important; }',
+    '  html[data-pc-land="1"] #screen-team .pc-sticky { top: calc(var(--topbar-h) + var(--mini-h, 0px) / 0.68) !important; }',
     '  html[data-pc-land="1"] .pc-filters input[type=search] { font-size: 16px !important; }',
     '  html[data-pc-land="1"] .pen-scene { min-height: 230px !important; height: 230px !important; }',
     '  html[data-pc-land="1"] #screen-casino .cs-scene, html[data-pc-land="1"] #screen-casino .cs-shop { min-height: 0 !important; height: calc((100dvh - 38px) / 0.68 - 90px) !important; }',
+    '  html[data-pc-land="1"] .ug-bays { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }',
+    '  html[data-pc-land="1"] .ug-scene { aspect-ratio: 710 / 185 !important; }',
     '  html[data-pc-land="1"] .mp-hero { height: 116px !important; }',
-    '  html[data-pc-land="1"] #modal-root > .modal { zoom: 0.78 !important; }',
+    '  html[data-pc-land="1"] #modal-root > .modal { zoom: 0.72 !important; max-height: calc((100dvh - 16px) / 0.72) !important; }',
+    '  html[data-pc-land="1"] #evt-pick .evt-pick { zoom: 0.66 !important; max-height: calc((100dvh - 14px) / 0.66) !important; width: min(920px, calc((100vw - 24px) / 0.66)) !important; }',
     '}',
     '@media (orientation: landscape) and (max-height: 540px) and (min-width: 720px) {',
     '  html[data-pc-land="1"] #screen-adventure.active { display: grid !important; grid-template-columns: minmax(0, 1fr) 172px !important; column-gap: 8px !important; align-items: stretch !important; }',
     '  html[data-pc-land="1"] #screen-adventure > .adv-main { grid-column: 1 !important; grid-row: 1 !important; }',
     '  html[data-pc-land="1"] #screen-adventure > .adv-side { grid-column: 1 !important; grid-row: 2 !important; }',
-    '  html[data-pc-land="1"] #screen-adventure > .zone-panel { grid-column: 2 !important; grid-row: 1 / span 2 !important; margin-top: 0 !important; height: calc((100dvh - var(--topbar-h) - 10px - env(safe-area-inset-bottom, 0px)) / 0.66) !important; overflow-y: auto !important; contain: none !important; }',
+    '  html[data-pc-land="1"] #screen-adventure > .zone-panel { grid-column: 2 !important; grid-row: 1 / span 2 !important; margin-top: 0 !important; height: calc((100dvh - var(--topbar-h) - 10px - env(safe-area-inset-bottom, 0px)) / 0.66) !important; overflow: hidden !important; contain: none !important; display: flex !important; flex-direction: column !important; }',
+    '  html[data-pc-land="1"] #screen-adventure .zone-list { flex: 1 !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; }',
+    '  html[data-pc-land="1"] #screen-adventure .zone-scroll { flex: 1 !important; min-height: 0 !important; align-content: start !important; overflow-y: auto !important; overscroll-behavior: contain !important; padding-right: 4px !important; }',
     '}'
   ].join('\n');
   function applyLandscapeFix(on, persist = true) {
@@ -3635,7 +3651,7 @@ function mount() {
       if(opts.ko&&!opts.shiny&&!opts.catchAll)return '一击';
       if(out?.extra&&!opts.shiny&&!opts.catchAll)return opts.roamShiny||opts.roamCatch?'徘徊':opts.legend||opts.legendShiny?'传说':'原档';
       if(out&&(out.shiny||out.catchAll)){
-        if((opts.shiny&&out.bright<out.seen)||(opts.catchAll&&out.missingCatch))return '请核对';
+        if((opts.shiny&&out.seen>0&&out.bright===0)||(opts.catchAll&&out.failed>0))return '请核对';
         if(opts.catchAll&&out.wonAtBall&&out.wonAtBall===out.throws)return '野外';
         if((!opts.shiny||out.seen>0)&&(!opts.catchAll||out.native>0))return '野外';
         if(opts.catchAll&&!out.throws)return '待投球';
@@ -3694,7 +3710,7 @@ function mount() {
         if(out.detail)rows.push(out.detail);
       }
       if(state==='ready'){
-        if((opts.shiny&&out.bright<out.seen)||(opts.catchAll&&out.missingCatch)){title='实测有差异';bubble='请核对';}
+        if((opts.shiny&&out.seen>0&&out.bright===0)||(opts.catchAll&&out.failed>0)){title='实测有差异';bubble='请核对';}
         else if(opts.catchAll&&out.wonAtBall&&out.wonAtBall===out.throws){title='直接捕获已验证';bubble='野外';}
         else if((!opts.shiny||out.seen>0)&&(!opts.catchAll||out.native>0)){title='已有记录';bubble='野外';}
         else if(opts.catchAll&&out.throws===0){title='等待投球';bubble='待投球';}
