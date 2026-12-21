@@ -8,10 +8,10 @@ const IPHONE_DIR = path.join(ROOT, 'iphone');
 const SCRIPTING_DIR = path.join(IPHONE_DIR, 'scripting');
 const SURGE_DIR = path.join(IPHONE_DIR, 'surge');
 
-const GH_RAW_BASE = 'https://raw.githubusercontent.com/beaulooooooo/pokecatch-surge/main';
+const GH_RAW_BASE = 'https://raw.githubusercontent.com/beaulooooooo/pokecatch-kit/main';
 
 const manifest = JSON.parse(fs.readFileSync(path.join(CHROME_DIR, 'manifest.json'), 'utf8'));
-const ver = manifest.version || '2.0.5';
+const ver = manifest.version || '1.0.0';
 const editorSrc = fs.readFileSync(path.join(CHROME_DIR, 'editor.js'), 'utf8');
 const stamp = Math.floor(Date.now() / 1000);
 
@@ -21,7 +21,7 @@ fs.mkdirSync(SURGE_DIR, { recursive: true });
 // 1. Safari / Stay / Userscripts 用户脚本
 const userJsHeader = [
   '// ==UserScript==',
-  '// @name         PokéCatch · 原档编辑器 (×5/×8/×10 稳定版 / 手机全屏优化)',
+  '// @name         PokéCatch Kit · 原档编辑器 (×5/×8/×10 稳定版 / 手机全屏优化)',
   '// @namespace    https://pokecatch-online.app/',
   `// @version      ${ver}`,
   '// @description  全功能免刷新实时修改：×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、添加精灵、手机横屏适配与输入防放大。',
@@ -52,7 +52,7 @@ const fsStyleScript = [
 ].join('\n');
 
 const tsx = [
-  `// PokéCatch · iPhone Scripting 全屏模式脚本 v${ver}`,
+  `// PokéCatch Kit · iPhone Scripting 全屏模式脚本 v${ver}`,
   'import { Script, WebViewController } from "scripting"',
   '',
   'const GAME_URL = "https://pokecatch-online.app/"',
@@ -91,7 +91,7 @@ fs.writeFileSync(path.join(SCRIPTING_DIR, 'index.tsx'), tsx, 'utf8');
 const scriptJson = {
   name: 'PokéCatch 全屏版',
   localizedNames: { zh: 'PokéCatch 全屏版 (×8)', en: 'PokéCatch Fullscreen (x8)' },
-  description: `在 iPhone Scripting 中以全屏模式运行 PokéCatch，内置原档编辑器 v${ver}。`,
+  description: `PokéCatch Kit v${ver} — 在 iPhone Scripting 中以全屏模式运行 PokéCatch。`,
   version: ver,
   color: 'rgba(184, 245, 139, 1)',
   icon: 'gamecontroller.fill',
@@ -116,7 +116,7 @@ const pwaPolish = [
 ].join('\n');
 
 const surgeJs = [
-  `// PokéCatch · Surge iOS/macOS 官方 PWA 实时注入脚本 v${ver}`,
+  `// PokéCatch Kit · Surge iOS/macOS 官方 PWA 实时注入脚本 v${ver}`,
   '// 拦截 https://pokecatch-online.app/boot.js（响应头自带 Cache-Control: no-cache，不被 sw.js 缓存）',
   '(() => {',
   '  if (typeof $response === "undefined" || !$response) { $done({}); return; }',
@@ -142,8 +142,8 @@ const surgeJs = [
 ].join('\n');
 
 const makeSgmodule = scriptPath => [
-  '#!name=PokeCatch x8 实时修改',
-  `#!desc=直接注入官方 PokeCatch PWA 应用 (v${ver})：精修横屏侧栏/通知/精灵大小、手机输入防放大、异色团体战 100% 必捕、徘徊必闪必捕与 x5/x8/x10 加速。`,
+  '#!name=PokéCatch Kit',
+  `#!desc=PokéCatch Kit v${ver}：官方 PWA 免刷新实时辅助（×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、横屏全视野布局与输入防放大）。`,
   '',
   '[Header Rewrite]',
   '^https://pokecatch-online\\.app/boot\\.js header-del If-None-Match',
@@ -185,4 +185,4 @@ vm.runInNewContext(surgeJs, {
 if (!doneResult || typeof doneResult.body !== 'string') throw new Error('Surge script verification failed');
 new vm.Script(doneResult.body);
 
-console.log(`Built PokéCatch v${ver} for all targets (stamp=${stamp}).`);
+console.log(`Built PokéCatch Kit v${ver} for all targets (stamp=${stamp}).`);

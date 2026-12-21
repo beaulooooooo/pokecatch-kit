@@ -44,8 +44,8 @@ const server = http.createServer((req, res) => {
     try {
       const meta = getScriptMeta();
       const sgmodule = [
-        '#!name=PokeCatch x8 实时修改',
-        `#!desc=直接注入官方 PokeCatch PWA 应用 (v${meta.ver})：手机输入防放大、横屏全视野布局、异色团体战 100% 必捕、徘徊必闪必捕、4大模块总览与 x5/x8/x10 加速。`,
+        '#!name=PokéCatch Kit',
+        `#!desc=PokéCatch Kit v${meta.ver}：官方 PWA 免刷新实时辅助（×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、横屏全视野布局与输入防放大）。`,
         '',
         '[Header Rewrite]',
         '^https://pokecatch-online\\.app/boot\\.js header-del If-None-Match',
@@ -103,7 +103,7 @@ const server = http.createServer((req, res) => {
 function printBanner(alreadyRunning) {
   const meta = getScriptMeta();
   console.log('==============================================================');
-  console.log(`  PokéCatch Surge 在线更新服务已就绪 (当前脚本 v${meta.ver})`);
+  console.log(`  PokéCatch Kit Surge 在线更新服务已就绪 (当前脚本 v${meta.ver})`);
   if (alreadyRunning) console.log('  [提示] 后台服务已在运行中，无需重复启动。');
   console.log('==============================================================');
   console.log('');

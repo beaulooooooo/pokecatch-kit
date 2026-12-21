@@ -1,6 +1,6 @@
-# PokéCatch 跨平台实时辅助工具 (`v2.0.5`)
+# PokéCatch Kit (`v1.0.0`)
 
-面向 [PokéCatch](https://pokecatch-online.app/) 的多端一体化修改与体验优化项目，以 `chrome/editor.js` 作为唯一核心源码，一键同步构建并发布到 **Chrome 浏览器扩展**、**iPhone 官方 PWA（Surge 在线更新模块）**、**iOS Scripting 真全屏版** 以及 **Safari 用户脚本**。
+面向 [PokéCatch](https://pokecatch-online.app/) 的跨平台实时辅助工具箱，以 `chrome/editor.js` 作为唯一核心源码，一键同步构建并发布到 **Chrome 浏览器扩展**、**iPhone 官方 PWA（Surge 在线更新模块）**、**iOS Scripting 真全屏版** 以及 **Safari 用户脚本**。
 
 ---
 
@@ -36,10 +36,10 @@
 1. 确保 Surge 已开启 **MitM** 与 **脚本**，并已在 iOS「设置 → 通用 → 关于本机 → 证书信任设置」信任 Surge CA 证书。
 2. 在 Surge **模块** 页面点右上角 `+` → **从 URL 安装**，粘贴永久地址（只需输入一次）：
    ```text
-   https://raw.githubusercontent.com/beaulooooooo/pokecatch-surge/main/PokeCatch-x8.sgmodule
+   https://raw.githubusercontent.com/beaulooooooo/pokecatch-kit/main/PokeCatch-x8.sgmodule
    ```
 3. 启用模块后，上滑划掉后台的官方 PokéCatch 应用再重新打开即可。
-4. **后续一键更新**：打开 Surge → 模块 → 长按 **「PokeCatch x8 实时修改」** → 点击 **「更新」**，然后重开官方 App。
+4. **后续一键更新**：打开 Surge → 模块 → 长按 **「PokéCatch Kit」** → 点击 **「更新」**，然后重开官方 App。
 
 > 也提供局域网离线更新服务脚本，见 [`iphone/surge/`](./iphone/surge/)。
 
@@ -60,7 +60,7 @@
 ## 目录结构
 
 ```text
-pokecatch-surge/
+pokecatch-kit/
 ├── PokeCatch-x8.sgmodule                # Surge GitHub 在线更新模块（根目录固定入口）
 ├── pokecatch_surge_inject.js            # Surge 官方 PWA 注入脚本
 ├── package.json                         # 构建与校验命令
@@ -84,8 +84,8 @@ pokecatch-surge/
 修改 [`chrome/editor.js`](./chrome/editor.js) 后，在项目根目录执行：
 
 ```bash
-npm run build
-npm run check
+node scripts/build.js
+node scripts/check.js
 ```
 
 即可自动同步生成根目录 Surge 在线更新文件、`iphone/surge/`、`iphone/scripting/` 与 `iphone/PokeCatch-iPhone-Fullscreen.user.js`，推送到 `main` 后 Surge 即可直接点击更新。
