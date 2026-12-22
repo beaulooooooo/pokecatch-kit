@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "PokéCatch Kit · 原档编辑器",
   "short_name": "PokéCatch Kit",
-  "description": "PokéCatch Kit v1.0.5：全页面手机横屏精细适配，重启/更新自动恢复配置，全平台免刷新实时辅助工具箱。",
-  "version": "1.0.5",
+  "description": "PokéCatch Kit v1.0.6：新增免刷新添加 6 种宝可方块，全页面手机横屏适配与重启自动恢复，全平台实时辅助工具箱。",
+  "version": "1.0.6",
   "minimum_chrome_version": "111",
   "host_permissions": ["https://pokecatch-online.app/*"],
   "icons": {

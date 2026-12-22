@@ -9,7 +9,7 @@
 稳定高倍速 · 全模式 100% 必闪必捕 · 收集解锁整合包 · 手机横屏全视野适配
 
 <p>
-  <a href="https://github.com/beaulooooooo/pokecatch-kit/releases"><img src="https://img.shields.io/badge/Version-v1.0.5-a9f57e?style=for-the-badge&logo=github&logoColor=0b1322&labelColor=132238" alt="Version v1.0.5" /></a>
+  <a href="https://github.com/beaulooooooo/pokecatch-kit/releases"><img src="https://img.shields.io/badge/Version-v1.0.6-a9f57e?style=for-the-badge&logo=github&logoColor=0b1322&labelColor=132238" alt="Version v1.0.6" /></a>
   <img src="https://img.shields.io/badge/Chrome-MV3_扩展-5ee6a8?style=for-the-badge&logo=googlechrome&logoColor=0b1322&labelColor=132238" alt="Chrome MV3" />
   <img src="https://img.shields.io/badge/iPhone-Surge_在线更新-7cc4ff?style=for-the-badge&logo=apple&logoColor=0b1322&labelColor=132238" alt="iPhone Surge" />
   <img src="https://img.shields.io/badge/Safari-用户脚本-ff8b7b?style=for-the-badge&logo=safari&logoColor=0b1322&labelColor=132238" alt="Safari Userscript" />
@@ -65,6 +65,7 @@
       <h3>🎒 资源与背包</h3>
       <ul>
         <li><b>自定义碎片 & 金币</b>：快捷档位 + 任意数值输入，实时写入并支持<b>一键实时撤销</b>。</li>
+        <li><b>添加宝可方块（免刷新入包）</b>：红/黄/蓝/绿/粉红/彩虹 6 种宝可方块自由勾选，支持 <code>+10 / +50 / +100 / +999</code> 与任意数量实时添加到背包并显示当前库存。</li>
         <li><b>无限树果（12 种）</b>：库存自动维持在 <code>9,999+</code> 下限，不自动消耗。</li>
       </ul>
     </td>

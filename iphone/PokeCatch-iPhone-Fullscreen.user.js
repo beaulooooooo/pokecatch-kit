@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokéCatch Kit · 原档编辑器 (×5/×8/×10 稳定版 / 手机全屏优化)
 // @namespace    https://pokecatch-online.app/
-// @version      1.0.5
+// @version      1.0.6
 // @description  全功能免刷新实时修改：×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、添加精灵、手机横屏适配与输入防放大。
 // @match        https://pokecatch-online.app/
 // @match        https://pokecatch-online.app/index.html
@@ -10,7 +10,7 @@
 // @grant        none
 // @noframes
 // ==/UserScript==
-// PokéCatch Kit · v1.0.5 (全页面手机横屏精细修复：队伍精灵对齐居中/培育屋三栏/地图游戏城团体战/设置弹窗等全屏适配)
+// PokéCatch Kit · v1.0.6 (新增免刷新添加宝可方块：红/黄/蓝/绿/粉红/彩虹自由勾选与数量自定义 / 全端同步)
 (() => {
 'use strict';
 if (window.top !== window || location.origin !== 'https://pokecatch-online.app' ||
@@ -2952,7 +2952,22 @@ button[role=switch][data-live=error]{background:linear-gradient(135deg,#a84936,#
 .pkText{min-width:0;flex:1}
 .pkText b{display:block;font-size:13.5px;color:#f1f7ff;font-weight:650}
 .pkText small{display:block;font-size:11.5px;color:#889eb9;margin-top:2px;line-height:1.4}
-#runUnlockPack,#addMonBtn{width:100%;margin-top:11px;min-height:44px;color:#0b2312;background:linear-gradient(135deg,#b6f788,#5ee6a0);font-weight:750;font-size:13.5px;box-shadow:0 6px 18px rgba(96,230,148,.26)}
+#runUnlockPack,#addMonBtn,#addBlocBtn{width:100%;margin-top:11px;min-height:44px;color:#0b2312;background:linear-gradient(135deg,#b6f788,#5ee6a0);font-weight:750;font-size:13.5px;box-shadow:0 6px 18px rgba(96,230,148,.26)}
+#blocGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+.blocItem{display:flex;align-items:center;gap:8px;padding:7px 9px;min-height:46px;border-radius:11px;background:rgba(9,16,29,.82);border:1px solid rgba(114,154,205,.18);text-align:left;justify-content:flex-start;transition:border-color .15s,background .15s,box-shadow .15s}
+.blocItem[aria-pressed=true]{border-color:rgba(130,232,158,.52);background:linear-gradient(135deg,rgba(24,52,52,.78),rgba(14,29,42,.92));box-shadow:0 3px 12px rgba(34,116,78,.2)}
+.blocDot{width:14px;height:14px;border-radius:4px;flex:none;box-shadow:0 0 8px rgba(0,0,0,.45),inset 0 1px 1px rgba(255,255,255,.45)}
+.blocInfo{min-width:0;flex:1;line-height:1.25}
+.blocInfo b{display:block;font-size:12.5px;color:#f1f7ff;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blocInfo small{display:block;font-size:10.5px;color:#8ba1bc;font-variant-numeric:tabular-nums;margin-top:1px}
+.blocCnt{font-size:11px;font-weight:700;color:#b8ddff;font-variant-numeric:tabular-nums;padding:1px 6px;border-radius:99px;background:rgba(15,28,48,.8);border:1px solid rgba(114,154,205,.2);flex:none}
+#blocQtyRow{display:flex;flex-direction:column;gap:6px;margin-top:9px}
+#blocQtyWrap{display:flex;align-items:center;gap:6px;background:var(--well);border:1px solid rgba(114,154,205,.24);border-radius:11px;padding:0 12px;min-height:42px}
+#blocQtyWrap span{font-size:12.5px;color:var(--dim);font-weight:680;flex:none}
+#blocQty{width:100%;min-width:0;font-size:16px;font-weight:720;background:transparent;color:#f6f9ff;font-variant-numeric:tabular-nums}
+#blocPresets{margin-top:0;grid-template-columns:repeat(4,1fr)}
+#blocPresets button{font-size:12px}
+#blocPresets button[aria-pressed=true]{background:linear-gradient(135deg,#d8b4fe,#a78bfa);color:#1f0d38;box-shadow:0 2px 10px rgba(167,139,250,.32)}
 #hatchRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #hatchReady{flex:none;color:#0b2312;background:linear-gradient(135deg,#b6f788,#5ee6a0);font-weight:740;min-height:36px;padding:0 13px;border-radius:10px;box-shadow:0 3px 12px rgba(96,230,148,.22)}
 #fruitNote{margin-top:2px}
@@ -3018,7 +3033,7 @@ footer button.primary{flex:1;font-weight:740}
 #holdTools small{font-size:11.5px;font-weight:500;color:#b2d4c8}
 #holdNote{padding:1px 3px 8px;font-size:13px;color:#d3e4ee}
 #koHits{margin-top:6px;color:#9fc5e0;font-size:11.5px}
-#unlockNote,#addMonNote,#hatchNote,#envStatusNote{margin-top:9px;padding:8px 10px;border-radius:10px;background:rgba(16,38,60,.75);border:1px solid rgba(102,175,240,.24);color:#c2e4ff;font-size:12px;line-height:1.48}
+#unlockNote,#addMonNote,#blocNote,#hatchNote,#envStatusNote{margin-top:9px;padding:8px 10px;border-radius:10px;background:rgba(16,38,60,.75);border:1px solid rgba(102,175,240,.24);color:#c2e4ff;font-size:12px;line-height:1.48}
 #addMonSearchWrap{position:relative;margin-top:9px}
 #addMonSearchWrap .srchIc{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#7892b0;pointer-events:none;display:inline-flex}
 #addMonSearch{width:100%;font-size:16px;border:1px solid rgba(114,154,205,.26);border-radius:11px;padding:9px 34px 9px 33px;background:var(--well);color:#f6f9ff;transition:border-color .14s,box-shadow .14s}
@@ -3063,7 +3078,7 @@ footer button.primary{flex:1;font-weight:740}
  <section id="card" role="dialog" aria-labelledby="labTitle" aria-modal="true">
   <header>
    <div>
-    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.0.5</small></h1>
+    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.0.6</small></h1>
     <p id="status" role="status">正在读取进度…</p>
    </div>
    <button id="close" aria-label="收起原档编辑器" type="button">×</button>
@@ -3112,7 +3127,7 @@ footer button.primary{flex:1;font-weight:740}
         <span class="hubIcBox" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h12l-1.5 11h-9L6 9Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg></span>
         <span class="hubBadge" id="badge-bag">碎片 · 金币</span>
        </div>
-       <div><div class="hubTitle">资源与背包</div><div class="hubDesc">自定义碎片/金币 · 无限树果 · 撤销</div></div>
+       <div><div class="hubTitle">资源与背包</div><div class="hubDesc">碎片/金币 · 宝可方块 · 无限树果 · 撤销</div></div>
        <div class="hubMem" id="mem-bag" hidden></div>
       </button>
       <button type="button" class="hubCard" id="card-world" data-open-sec="world">
@@ -3259,6 +3274,21 @@ footer button.primary{flex:1;font-weight:740}
        </div>
       </div>
       <p class="sub" id="cashTip"></p>
+     </div>
+     <div class="box" id="blocBox">
+      <div class="row">
+       <div><h2>添加宝可方块</h2><p class="sub">选择颜色与数量，免刷新实时添加到背包</p></div>
+       <button class="flat" id="blocAll" type="button">全选 6 种</button>
+      </div>
+      <div id="blocGrid"></div>
+      <div id="blocQtyRow">
+       <div id="blocQtyWrap"><span>数量 +</span><input id="blocQty" type="number" min="1" max="99999" step="1" value="50" inputmode="numeric" aria-label="添加宝可方块数量"></div>
+       <div class="seg" id="blocPresets" role="group" aria-label="宝可方块数量快捷档位">
+        <button type="button" data-bqty="10">+10</button><button type="button" data-bqty="50" aria-pressed="true">+50</button><button type="button" data-bqty="100">+100</button><button type="button" data-bqty="999">+999</button>
+       </div>
+      </div>
+      <button id="addBlocBtn" type="button">立即添加所选方块（6 种 × 50）</button>
+      <p class="sub" id="blocNote" role="status" hidden></p>
      </div>
      <div class="box" id="fruitBox">
       <div class="row">
@@ -3630,6 +3660,7 @@ function mount() {
     if(activeSec){
       label('secTitle',SEC_TITLES[activeSec]);
       if(activeSec==='mon')fillAddMonPicker();
+      if(activeSec==='bag')syncBlocUI();
       if(activeSec==='world'){syncPackUI();syncEnvUI();}
       if((activeSec==='mon'||activeSec==='bag')&&!initial&&!reading)readEditor();
     }else{
@@ -4177,6 +4208,7 @@ function mount() {
     if(note){label('result',note);show('result',true);}
     advance=advanceOn();shiny=opts.shiny;catchAll=opts.catchAll;roamShiny=opts.roamShiny;roamCatch=opts.roamCatch;legend=opts.legend;legendShiny=opts.legendShiny;ko=opts.ko;
     fillAddMonPicker();
+    syncBlocUI();
     syncPackUI();
     syncEnvUI();
     syncHubUI();
@@ -5116,6 +5148,108 @@ function mount() {
         recordMem('mon','添加 '+tag+spName+' Lv.'+lv);
       }
     }catch{addMonNote('添加精灵失败，请重试。');}
+  });
+  const BLOC_ITEMS=Object.freeze([
+    {id:'taste-spicy',name:'红色方块',stat:'攻击 · 辣',color:'#ff5a4e'},
+    {id:'taste-sour',name:'黄色方块',stat:'防御 · 酸',color:'#ffd23f'},
+    {id:'taste-dry',name:'蓝色方块',stat:'特攻 · 涩',color:'#4ea3ff'},
+    {id:'taste-bitter',name:'绿色方块',stat:'特防 · 苦',color:'#4fd16b'},
+    {id:'taste-sweet',name:'粉红方块',stat:'速度 · 甜',color:'#ff8ad1'},
+    {id:'mystery-candy',name:'彩虹方块',stat:'揭晓 / 重抽',color:'linear-gradient(135deg,#ff6b6b,#ffd23f,#4fd16b,#4ea3ff,#d9a8ff)'}
+  ]);
+  const blocSelected=new Set(BLOC_ITEMS.map(x=>x.id));
+  const blocGrid=el('blocGrid'),blocQty=el('blocQty');
+  const blocPresetBtns=[...root.querySelectorAll('#blocPresets button')];
+  const blocBtns=new Map(),blocCntEls=new Map();
+  function blocNote(msg){label('blocNote',msg);show('blocNote',!!msg);}
+  function parsedBlocQty(){
+    const n=Math.trunc(Number(blocQty?.value));
+    return Number.isFinite(n)&&n>=1?Math.min(99999,n):0;
+  }
+  function syncBlocBtn(){
+    const q=parsedBlocQty(),n=blocSelected.size;
+    for(const b of blocPresetBtns)pressed(b,q>0&&Number(b.getAttribute('data-bqty'))===q);
+    label('blocAll',n===BLOC_ITEMS.length?'清空':'全选 '+BLOC_ITEMS.length+' 种');
+    disabled('addBlocBtn',!n||!q);
+    if(!n){label('addBlocBtn','请先选择至少一种宝可方块');return;}
+    if(!q){label('addBlocBtn','请输入有效数量（1–99,999）');return;}
+    if(n===1){
+      const only=BLOC_ITEMS.find(x=>blocSelected.has(x.id));
+      label('addBlocBtn','立即添加 '+only.name+' × '+q.toLocaleString('zh-CN'));
+    }else{
+      label('addBlocBtn','立即添加所选方块（'+n+' 种 × '+q.toLocaleString('zh-CN')+'）');
+    }
+  }
+  function syncBlocUI(){
+    const bag=gameTable?.Game?.S?.items||initial?.bag||{};
+    for(const item of BLOC_ITEMS){
+      const b=blocBtns.get(item.id);
+      if(b)pressed(b,blocSelected.has(item.id));
+      const cntEl=blocCntEls.get(item.id);
+      if(cntEl){
+        const cur=Number.isFinite(Number(bag[item.id]))?Math.max(0,Math.trunc(Number(bag[item.id]))):0;
+        cntEl.textContent='×'+cur.toLocaleString('zh-CN');
+      }
+    }
+    syncBlocBtn();
+  }
+  if(blocGrid){
+    for(const item of BLOC_ITEMS){
+      const b=elem('button','','blocItem');
+      b.type='button';
+      b.setAttribute('data-bloc-id',item.id);
+      const dot=elem('span','','blocDot');
+      dot.style.background=item.color;
+      const info=elem('span','','blocInfo');
+      info.append(elem('b',item.name),elem('small',item.stat));
+      const cnt=elem('span','×0','blocCnt');
+      b.append(dot,info,cnt);
+      b.addEventListener('click',()=>{
+        if(blocSelected.has(item.id))blocSelected.delete(item.id);
+        else blocSelected.add(item.id);
+        syncBlocUI();
+      });
+      blocGrid.append(b);
+      blocBtns.set(item.id,b);
+      blocCntEls.set(item.id,cnt);
+    }
+    syncBlocUI();
+  }
+  bind('blocAll',()=>{
+    if(blocSelected.size===BLOC_ITEMS.length)blocSelected.clear();
+    else for(const item of BLOC_ITEMS)blocSelected.add(item.id);
+    syncBlocUI();
+  });
+  for(const b of blocPresetBtns)b.addEventListener('click',()=>{
+    const q=Number(b.getAttribute('data-bqty'))||50;
+    if(blocQty)blocQty.value=String(q);
+    syncBlocBtn();
+  });
+  if(blocQty)blocQty.addEventListener('input',syncBlocBtn);
+  bind('addBlocBtn',()=>{
+    if(!canLive())return blocNote('请先进入游戏主界面后再添加宝可方块。');
+    const q=parsedBlocQty();
+    if(!q)return blocNote('请输入 1 到 99,999 之间的有效数量。');
+    const chosen=BLOC_ITEMS.filter(x=>blocSelected.has(x.id));
+    if(!chosen.length)return blocNote('请先勾选至少一种宝可方块。');
+    try{
+      bootError='';receipt=null;
+      const s=gameTable.Game.S;
+      if(!obj(s.items))s.items={};
+      const names=[];
+      for(const item of chosen){
+        const prev=Number.isSafeInteger(s.items[item.id])&&s.items[item.id]>=0?s.items[item.id]:0;
+        s.items[item.id]=Math.min(999999,prev+q);
+        names.push(item.name.replace('方块',''));
+      }
+      refreshGameUI();
+      syncBlocUI();
+      const summary=chosen.length===BLOC_ITEMS.length
+        ?'全 6 种宝可方块各 +'+q.toLocaleString('zh-CN')
+        :names.join('/')+'方块各 +'+q.toLocaleString('zh-CN');
+      blocNote('已实时添加到背包：'+summary+'！可在宝可梦详情 → 口味页直接使用。');
+      recordMem('bag','添加'+summary);
+    }catch{blocNote('添加宝可方块失败，请重试。');}
   });
   let forcedSeason='',boostRareOn=false;
   let savedPhenomChance=null,savedHordeChance=null;
