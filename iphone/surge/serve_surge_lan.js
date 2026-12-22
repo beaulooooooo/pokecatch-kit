@@ -113,7 +113,7 @@ function printBanner(alreadyRunning) {
   console.log(`   当前局域网IP：http://${lanIp}:${PORT}/PokeCatch-x8.sgmodule`);
   console.log('');
   console.log('【以后更新只需 1 步，无需再输 URL】');
-  console.log('   在 Surge「模块」页 → 长按「PokeCatch x8 实时修改」→ 点「更新」');
+  console.log('   在 Surge「模块」页 → 长按「PokéCatch Kit」→ 点「更新」');
   console.log('   （或点 Surge 首页 → 外部资源 → 更新全部）');
   console.log('   模块内置版本号戳，点击更新会强制拉取最新脚本，不会命中旧缓存！');
   console.log('   最后划掉后台官方 PokéCatch 重新打开即可生效。');
