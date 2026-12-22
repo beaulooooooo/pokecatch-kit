@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "PokéCatch Kit · 原档编辑器",
   "short_name": "PokéCatch Kit",
-  "description": "PokéCatch Kit v1.1.1：新增解除队伍多只 Mega 限制，支持全模式必闪必捕、宝可方块、全 Mega 解锁与横屏适配。",
-  "version": "1.1.1",
+  "description": "PokéCatch Kit v1.1.2：修复正式服解除队伍多只 Mega 限制，支持全模式必闪必捕、宝可方块、全 Mega 解锁与横屏适配。",
+  "version": "1.1.2",
   "minimum_chrome_version": "111",
   "host_permissions": ["https://pokecatch-online.app/*"],
   "icons": {

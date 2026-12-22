@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokéCatch Kit · 原档编辑器 (×5/×8/×10 稳定版 / 手机全屏优化)
 // @namespace    https://pokecatch-online.app/
-// @version      1.1.1
+// @version      1.1.2
 // @description  全功能免刷新实时修改：×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、添加精灵、手机横屏适配与输入防放大。
 // @match        https://pokecatch-online.app/
 // @match        https://pokecatch-online.app/index.html
@@ -10,7 +10,7 @@
 // @grant        none
 // @noframes
 // ==/UserScript==
-// PokéCatch Kit · v1.1.1 (新增「解除队伍多只 Mega 限制」实时开关：支持单队同时上阵多只不同超级进化且重启保队 / 全端同步)
+// PokéCatch Kit · v1.1.2 (修复正式服 a.__seal()/_u() 锁定模块导致多只 Mega 限制未生效问题，启动窗精准劫持 FORMS.isMega 与 Game 队伍方法并立即还原)
 (() => {
 'use strict';
 if (window.top !== window || location.origin !== 'https://pokecatch-online.app' ||
@@ -1522,36 +1522,108 @@ function applyRaidCatch(on,persist=true){
 }
 // 解除「每队仅限 1 只超级进化」限制：仅在队伍判重/载入检查的同步窗口内临时屏蔽 isMega 合并，
 // 不影响战斗内 Mega 图标、登场动画、图鉴、超级石界面与同种防重逻辑。
+// 正式服 a.__seal() 会在 Object.freeze(table) 之前用 _u() 将 FORMS / Game 方法锁死为 configurable:false getter，
+// 因此在 Object.freeze(Math) → Object.freeze(table) 的同步启动窗内精准拦截 _u() 的 defineProperty，接入即立刻还原原生 Object.defineProperty。
+const MULTI_MEGA_METHODS=new Set([
+  'beingOf','speciesOf','keepOne','keepAll','holdsOne',
+  'oneSpecies','eliteTeam','plannedTeam','activeTeam',
+  'receive','putInMon','evolveMon','trimNow','load'
+]);
+let multiMegaFormsHooked=false,multiMegaGameHooked=false;
+let disarmMultiMegaSeal=()=>{};
+function wrapIsMegaFn(orig){
+  return function isMega(){
+    if(multiMegaOn&&suppressMegaLimit>0)return false;
+    return Reflect.apply(orig,this,arguments);
+  };
+}
+function wrapMultiMegaMethod(orig){
+  return function(){
+    if(!multiMegaOn)return Reflect.apply(orig,this,arguments);
+    suppressMegaLimit++;
+    try{return Reflect.apply(orig,this,arguments);}
+    finally{suppressMegaLimit--;}
+  };
+}
+function armMultiMegaSeal(){
+  if(multiMegaFormsHooked&&multiMegaGameHooked)return;
+  const savedDefineProp=Object.defineProperty;
+  if(typeof savedDefineProp!=='function')return;
+  let activeSeal=true,timer=0;
+  const sealDefineProp=function defineProperty(target,prop,desc){
+    let nextDesc=desc;
+    if(activeSeal&&target&&typeof target==='object'&&desc&&typeof desc==='object'&&
+       desc.configurable===false&&typeof desc.get==='function'){
+      try{
+        if(prop==='isMega'&&typeof target.isForm==='function'&&typeof target.baseOf==='function'){
+          const orig=desc.get();
+          if(typeof orig==='function'){
+            const wrapped=wrapIsMegaFn(orig);
+            nextDesc=Object.assign({},desc,{get:()=>wrapped});
+            multiMegaFormsHooked=true;
+            multiMegaWrapped.add(target);
+          }
+        }else if(MULTI_MEGA_METHODS.has(prop)&&typeof target.keepOne==='function'&&typeof target.holdsOne==='function'){
+          const orig=desc.get();
+          if(typeof orig==='function'){
+            const wrapped=wrapMultiMegaMethod(orig);
+            nextDesc=Object.assign({},desc,{get:()=>wrapped});
+            multiMegaGameHooked=true;
+            multiMegaWrapped.add(target);
+          }
+        }
+      }catch{}
+    }
+    return Reflect.apply(savedDefineProp,this,[target,prop,nextDesc]);
+  };
+  const disarm=()=>{
+    if(!activeSeal)return;
+    activeSeal=false;
+    if(timer){try{clearTimeout(timer);}catch{} timer=0;}
+    if(Object.defineProperty===sealDefineProp){
+      try{Object.defineProperty=savedDefineProp;}catch{}
+    }
+    if(disarmMultiMegaSeal===disarm)disarmMultiMegaSeal=()=>{};
+  };
+  disarmMultiMegaSeal();
+  disarmMultiMegaSeal=disarm;
+  try{
+    Object.defineProperty=sealDefineProp;
+    timer=setTimeout(disarm,2500);
+  }catch{disarm();}
+}
 function installMultiMegaHooks(t){
   if(!t||typeof t!=='object')return false;
   const forms=t.FORMS,game=t.Game;
   if(!forms||typeof forms.isMega!=='function'||!game)return false;
-  if(multiMegaWrapped.has(t))return true;
-  try{
-    const origIsMega=forms.isMega;
-    const isMegaDesc=Object.getOwnPropertyDescriptor(forms,'isMega');
-    if(isMegaDesc&&!isMegaDesc.writable&&!isMegaDesc.configurable)return false;
-    forms.isMega=function(id){
-      if(multiMegaOn&&suppressMegaLimit>0)return false;
-      return Reflect.apply(origIsMega,this,arguments);
-    };
-    const wrapMethod=(target,key)=>{
-      if(!target||typeof target[key]!=='function')return;
-      const d=Object.getOwnPropertyDescriptor(target,key);
-      if(d&&!d.writable&&!d.configurable)return;
-      const orig=target[key];
-      target[key]=function(){
-        if(!multiMegaOn)return Reflect.apply(orig,this,arguments);
-        suppressMegaLimit++;
-        try{return Reflect.apply(orig,this,arguments);}
-        finally{suppressMegaLimit--;}
-      };
-    };
-    for(const k of ['beingOf','speciesOf','keepOne','keepAll','holdsOne','oneSpecies','eliteTeam','plannedTeam','activeTeam','receive','putInMon','load']){
-      wrapMethod(game,k);
-    }
+  if(multiMegaWrapped.has(t)||(multiMegaFormsHooked&&multiMegaGameHooked)){
     multiMegaWrapped.add(t);
     return true;
+  }
+  try{
+    if(!multiMegaFormsHooked&&!multiMegaWrapped.has(forms)){
+      const origIsMega=forms.isMega;
+      const isMegaDesc=Object.getOwnPropertyDescriptor(forms,'isMega');
+      if(isMegaDesc&&!isMegaDesc.writable&&!isMegaDesc.configurable)return false;
+      forms.isMega=wrapIsMegaFn(origIsMega);
+      multiMegaFormsHooked=true;
+      multiMegaWrapped.add(forms);
+    }
+    if(!multiMegaGameHooked&&!multiMegaWrapped.has(game)){
+      for(const k of MULTI_MEGA_METHODS){
+        if(typeof game[k]!=='function')continue;
+        const d=Object.getOwnPropertyDescriptor(game,k);
+        if(d&&!d.writable&&!d.configurable)continue;
+        game[k]=wrapMultiMegaMethod(game[k]);
+        multiMegaGameHooked=true;
+      }
+      if(multiMegaGameHooked)multiMegaWrapped.add(game);
+    }
+    if(multiMegaFormsHooked&&multiMegaGameHooked){
+      multiMegaWrapped.add(t);
+      return true;
+    }
+    return false;
   }catch{return false;}
 }
 function applyMultiMega(on,persist=true){
@@ -2648,6 +2720,7 @@ function armWild(request,doc,pace=null,existingSheet=null) {
   const prep=prepareCatchInputs;
   let active=true, silent=false, suspended=false, rates=null, sheet=existingSheet, engine=null, original=null, listener=null;
   function release() {
+    disarmMultiMegaSeal();
     if (Object.freeze===listener) try { Object.freeze=savedFreeze; } catch {}
   }
   function leavePage(manual=false){
@@ -2778,6 +2851,7 @@ function armWild(request,doc,pace=null,existingSheet=null) {
   // 开启开关后只在启动阶段观察模块表，保持 freeze 本身的行为，接入即恢复。
   listener=function observeGameTable(value) {
     if(value===Math||(value&&typeof value==='object'&&own(value,'ACTION_MS')))restoreMathMax();
+    if(value===Math)armMultiMegaSeal();
     if(active){
       try{prepareRoll(value);}catch{}
       pace?.prepare(value);prep?.(value);
@@ -2790,6 +2864,7 @@ function armWild(request,doc,pace=null,existingSheet=null) {
           result.Game?.S?.adv&&typeof result.Game.fixedRoll==='function'&&
           Array.isArray(result.CONFIG?.SPEEDS)&&Number.isFinite(result.CONFIG?.ACTION_MS);
         if (classic||compact) {
+          disarmMultiMegaSeal();
           sheet=result;gameTable=result;release();pace?.attach(result,prep);
           if(raidCatchOn)applyRaidCatch(true,false);
           if(pendingAllPrefs?.multiMega&&!multiMegaOn)applyMultiMega(true,false);
@@ -3136,7 +3211,7 @@ footer button.primary{flex:1;font-weight:740}
  <section id="card" role="dialog" aria-labelledby="labTitle" aria-modal="true">
   <header>
    <div>
-    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.1</small></h1>
+    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.2</small></h1>
     <p id="status" role="status">正在读取进度…</p>
    </div>
    <button id="close" aria-label="收起原档编辑器" type="button">×</button>
@@ -5058,6 +5133,9 @@ function mount() {
     switches();
     show('stop',hasAnyActiveTool());show('holdTools',!manual&&running());show('actions',(activeSec==='mon'||activeSec==='bag')&&!!initial||hasAnyActiveTool());
     recordMem('battle',multiMegaOn?'开启 解除多只 Mega 限制':'关闭 解除多只 Mega 限制');
+    if(multiMegaOn&&!(multiMegaFormsHooked&&multiMegaGameHooked)){
+      warn('请刷新页面或划掉游戏重进一次，即可生效解除多只 Mega 限制。');
+    }
     if(initial)refresh();
     mark();
   });
