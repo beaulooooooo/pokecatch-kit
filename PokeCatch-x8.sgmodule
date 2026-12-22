@@ -6,7 +6,7 @@
 ^https://pokecatch-online\.app/boot\.js header-del If-Modified-Since
 
 [Script]
-PokeCatchInject = type=http-response,pattern=^https://pokecatch-online\.app/boot\.js,requires-body=1,max-size=1048576,timeout=10,script-path=https://raw.githubusercontent.com/beaulooooooo/pokecatch-kit/main/pokecatch_surge_inject.js?v=1.0.5-1797919777
+PokeCatchInject = type=http-response,pattern=^https://pokecatch-online\.app/boot\.js,requires-body=1,max-size=1048576,timeout=10,script-path=https://raw.githubusercontent.com/beaulooooooo/pokecatch-kit/main/pokecatch_surge_inject.js?v=1.0.5-1797921543
 
 [MITM]
 hostname = %APPEND% pokecatch-online.app

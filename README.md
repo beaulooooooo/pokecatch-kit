@@ -12,7 +12,6 @@
   <a href="https://github.com/beaulooooooo/pokecatch-kit/releases"><img src="https://img.shields.io/badge/Version-v1.0.5-a9f57e?style=for-the-badge&logo=github&logoColor=0b1322&labelColor=132238" alt="Version v1.0.5" /></a>
   <img src="https://img.shields.io/badge/Chrome-MV3_扩展-5ee6a8?style=for-the-badge&logo=googlechrome&logoColor=0b1322&labelColor=132238" alt="Chrome MV3" />
   <img src="https://img.shields.io/badge/iPhone-Surge_在线更新-7cc4ff?style=for-the-badge&logo=apple&logoColor=0b1322&labelColor=132238" alt="iPhone Surge" />
-  <img src="https://img.shields.io/badge/iOS-Scripting_全屏-ffd873?style=for-the-badge&logo=swift&logoColor=0b1322&labelColor=132238" alt="iOS Scripting" />
   <img src="https://img.shields.io/badge/Safari-用户脚本-ff8b7b?style=for-the-badge&logo=safari&logoColor=0b1322&labelColor=132238" alt="Safari Userscript" />
 </p>
 
@@ -136,29 +135,16 @@
 
 ---
 
-### 📱 方式三：iPhone Scripting 真全屏 / Safari 用户脚本
+### 🧭 方式三：Safari 用户脚本
 
-<details>
-<summary>🎮 <b>Scripting App 真全屏 WebView（无地址栏）</b></summary>
-
-1. 将 [`iphone/PokeCatch-Fullscreen.scripting`](./iphone/PokeCatch-Fullscreen.scripting) 发送到 iPhone（隔空投送 / 文件 App），选择用 **Scripting** 打开导入。
-2. 点击运行即进入无地址栏真全屏模式（源码位于 [`iphone/scripting/`](./iphone/scripting/)）。
-
-</details>
-
-<details>
-<summary>🧭 <b>Safari 扩展用户脚本（Stay / Userscripts / Scripting Safari）</b></summary>
-
-1. 将 [`iphone/PokeCatch-iPhone-Fullscreen.user.js`](./iphone/PokeCatch-iPhone-Fullscreen.user.js) 导入你的 Safari 用户脚本扩展并启用。
+1. 将 [`iphone/PokeCatch-iPhone-Fullscreen.user.js`](./iphone/PokeCatch-iPhone-Fullscreen.user.js) 导入你的 Safari 用户脚本扩展（如 Stay / Userscripts）并启用。
 2. 在 Safari 打开 `https://pokecatch-online.app/` 刷新即可生效。
-
-</details>
 
 ---
 
 ## 🛠️ 项目结构与构建
 
-以 [`chrome/editor.js`](./chrome/editor.js) 作为单一核心源码，修改后一条命令自动同步构建全部 4 端产物：
+以 [`chrome/editor.js`](./chrome/editor.js) 作为单一核心源码，修改后一条命令自动同步构建全端产物：
 
 ```text
 pokecatch-kit/
@@ -171,20 +157,18 @@ pokecatch-kit/
 │   ├── manifest.json / bridge.js
 │   ├── popup.html / popup.js / popup.css
 │   └── icons/
-├── iphone/                              # 📱 iPhone 全平台交付产物
-│   ├── PokeCatch-Fullscreen.scripting   #    Scripting 真全屏导入包
+├── iphone/                              # 📱 iPhone 交付产物
 │   ├── PokeCatch-iPhone-Fullscreen.user.js
-│   ├── scripting/                       #    Scripting 源码 (index.tsx / script.json)
 │   └── surge/                           #    局域网更新服务与本地模块
 └── scripts/
-    ├── build.js                         # 🔨 一键同步构建全 4 端与在线更新模块
+    ├── build.js                         # 🔨 一键同步构建全端与在线更新模块
     └── check.js                         # ✅ 全文件语法与版本号一致性校验
 ```
 
 ### 本地构建与发布
 
 ```bash
-# 1. 从 chrome/editor.js 同步生成全部 4 端产物（含自动版本戳）
+# 1. 从 chrome/editor.js 同步生成全端产物（含自动版本戳）
 node scripts/build.js
 
 # 2. 校验所有 JS 语法、模块格式与多端版本号一致性

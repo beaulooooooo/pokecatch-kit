@@ -5,7 +5,6 @@ const vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
 const CHROME_DIR = path.join(ROOT, 'chrome');
 const IPHONE_DIR = path.join(ROOT, 'iphone');
-const SCRIPTING_DIR = path.join(IPHONE_DIR, 'scripting');
 const SURGE_DIR = path.join(IPHONE_DIR, 'surge');
 
 const GH_RAW_BASE = 'https://raw.githubusercontent.com/beaulooooooo/pokecatch-kit/main';
@@ -15,7 +14,6 @@ const ver = manifest.version || '1.0.0';
 const editorSrc = fs.readFileSync(path.join(CHROME_DIR, 'editor.js'), 'utf8');
 const stamp = Math.floor(Date.now() / 1000);
 
-fs.mkdirSync(SCRIPTING_DIR, { recursive: true });
 fs.mkdirSync(SURGE_DIR, { recursive: true });
 
 // 1. Safari / Stay / Userscripts 用户脚本
@@ -36,70 +34,7 @@ const userJsHeader = [
 ].join('\n');
 fs.writeFileSync(path.join(IPHONE_DIR, 'PokeCatch-iPhone-Fullscreen.user.js'), userJsHeader + editorSrc, 'utf8');
 
-// 2. iOS Scripting App 真全屏 WebView (index.tsx + script.json)
-const fsStyleScript = [
-  '(() => {',
-  "  'use strict';",
-  "  if (document.getElementById('pc-iphone-fs-style')) return;",
-  "  const style = document.createElement('style');",
-  "  style.id = 'pc-iphone-fs-style';",
-  '  style.textContent = [',
-  "    'html, body { background: #0c0e16 !important; overscroll-behavior: none !important; -webkit-touch-callout: none !important; }',",
-  "    '.arena .adv-controls { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(12, 14, 22, 0.88) !important; }'",
-  "  ].join('\\n');",
-  '  (document.head || document.documentElement).appendChild(style);',
-  '})();'
-].join('\n');
-
-const tsx = [
-  `// PokéCatch Kit · iPhone Scripting 全屏模式脚本 v${ver}`,
-  'import { Script, WebViewController } from "scripting"',
-  '',
-  'const GAME_URL = "https://pokecatch-online.app/"',
-  `const FULLSCREEN_STYLE_SCRIPT: string = ${JSON.stringify(fsStyleScript)}`,
-  `const EDITOR_SOURCE: string = ${JSON.stringify(editorSrc)}`,
-  '',
-  'async function run() {',
-  '  const webView = new WebViewController({ allowsInlineMediaPlayback: true })',
-  '  try {',
-  '    await webView.setSettings({',
-  '      allowsBackForwardNavigationGestures: false,',
-  '      allowsLinkPreview: false,',
-  '      bounces: false,',
-  '      showsHorizontalScrollIndicator: false,',
-  '      showsVerticalScrollIndicator: false,',
-  '      backgroundColor: "#0c0e16",',
-  '      underPageBackgroundColor: "#0c0e16",',
-  '    })',
-  '  } catch {}',
-  '  try {',
-  '    await webView.addUserScript({ source: EDITOR_SOURCE, injectionTime: "documentStart", forMainFrameOnly: true })',
-  '    await webView.addUserScript({ source: FULLSCREEN_STYLE_SCRIPT, injectionTime: "documentEnd", forMainFrameOnly: true })',
-  '    await webView.loadURL(GAME_URL)',
-  '    await webView.present({ fullscreen: true })',
-  '  } finally {',
-  '    webView.dispose()',
-  '    Script.exit()',
-  '  }',
-  '}',
-  '',
-  'run()',
-  ''
-].join('\n');
-fs.writeFileSync(path.join(SCRIPTING_DIR, 'index.tsx'), tsx, 'utf8');
-
-const scriptJson = {
-  name: 'PokéCatch 全屏版',
-  localizedNames: { zh: 'PokéCatch 全屏版 (×8)', en: 'PokéCatch Fullscreen (x8)' },
-  description: `PokéCatch Kit v${ver} — 在 iPhone Scripting 中以全屏模式运行 PokéCatch。`,
-  version: ver,
-  color: 'rgba(184, 245, 139, 1)',
-  icon: 'gamecontroller.fill',
-  runInApp: true
-};
-fs.writeFileSync(path.join(SCRIPTING_DIR, 'script.json'), JSON.stringify(scriptJson, null, 2) + '\n', 'utf8');
-
-// 3. Surge 官方 PWA 注入脚本 + 在线更新模块（根目录） + 局域网模块（iphone/surge）
+// 2. Surge 官方 PWA 注入脚本 + 在线更新模块（根目录） + 局域网模块（iphone/surge）
 const pwaPolish = [
   '(() => {',
   "  'use strict';",

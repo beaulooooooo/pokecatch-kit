@@ -23,11 +23,10 @@ for (const rel of jsFiles) {
 
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'chrome/manifest.json'), 'utf8'));
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-const scriptJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'iphone/scripting/script.json'), 'utf8'));
 const rootMod = fs.readFileSync(path.join(ROOT, 'PokeCatch-x8.sgmodule'), 'utf8');
 
-if (manifest.version !== pkg.version || manifest.version !== scriptJson.version) {
-  throw new Error(`Version mismatch: manifest=${manifest.version}, package=${pkg.version}, scripting=${scriptJson.version}`);
+if (manifest.version !== pkg.version) {
+  throw new Error(`Version mismatch: manifest=${manifest.version}, package=${pkg.version}`);
 }
 if (!rootMod.includes('https://raw.githubusercontent.com/beaulooooooo/pokecatch-kit/main/pokecatch_surge_inject.js?v=')) {
   throw new Error('Root PokeCatch-x8.sgmodule missing versioned GitHub raw script-path');
