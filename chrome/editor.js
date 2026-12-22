@@ -1,4 +1,4 @@
-// PokéCatch Kit · v1.0.6 (新增免刷新添加宝可方块：红/黄/蓝/绿/粉红/彩虹自由勾选与数量自定义 / 全端同步)
+// PokéCatch Kit · v1.0.7 (优化宝可方块选中高亮与勾选徽标，选中/未选中状态一目了然 / 全端同步)
 (() => {
 'use strict';
 if (window.top !== window || location.origin !== 'https://pokecatch-online.app' ||
@@ -2941,14 +2941,19 @@ button[role=switch][data-live=error]{background:linear-gradient(135deg,#a84936,#
 .pkText b{display:block;font-size:13.5px;color:#f1f7ff;font-weight:650}
 .pkText small{display:block;font-size:11.5px;color:#889eb9;margin-top:2px;line-height:1.4}
 #runUnlockPack,#addMonBtn,#addBlocBtn{width:100%;margin-top:11px;min-height:44px;color:#0b2312;background:linear-gradient(135deg,#b6f788,#5ee6a0);font-weight:750;font-size:13.5px;box-shadow:0 6px 18px rgba(96,230,148,.26)}
-#blocGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
-.blocItem{display:flex;align-items:center;gap:8px;padding:7px 9px;min-height:46px;border-radius:11px;background:rgba(9,16,29,.82);border:1px solid rgba(114,154,205,.18);text-align:left;justify-content:flex-start;transition:border-color .15s,background .15s,box-shadow .15s}
-.blocItem[aria-pressed=true]{border-color:rgba(130,232,158,.52);background:linear-gradient(135deg,rgba(24,52,52,.78),rgba(14,29,42,.92));box-shadow:0 3px 12px rgba(34,116,78,.2)}
-.blocDot{width:14px;height:14px;border-radius:4px;flex:none;box-shadow:0 0 8px rgba(0,0,0,.45),inset 0 1px 1px rgba(255,255,255,.45)}
+#blocGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+.blocItem{position:relative;display:flex;align-items:center;gap:7px;padding:7px 8px;min-height:48px;border-radius:12px;background:rgba(9,16,29,.88);border:1.5px solid rgba(114,154,205,.18);text-align:left;justify-content:flex-start;opacity:.58;transition:border-color .15s,background .15s,box-shadow .15s,opacity .15s}
+.blocItem[aria-pressed=true]{opacity:1;border-color:#93f59b;background:linear-gradient(135deg,rgba(36,96,74,.92),rgba(19,54,60,.96));box-shadow:0 0 0 1px rgba(147,245,155,.35),0 4px 14px rgba(80,230,145,.28)}
+.blocDot{width:13px;height:13px;border-radius:4px;flex:none;box-shadow:0 0 8px rgba(0,0,0,.45),inset 0 1px 1px rgba(255,255,255,.45)}
 .blocInfo{min-width:0;flex:1;line-height:1.25}
-.blocInfo b{display:block;font-size:12.5px;color:#f1f7ff;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blocInfo b{display:block;font-size:12.5px;color:#d6e3f3;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blocItem[aria-pressed=true] .blocInfo b{color:#ffffff;font-weight:720}
 .blocInfo small{display:block;font-size:10.5px;color:#8ba1bc;font-variant-numeric:tabular-nums;margin-top:1px}
-.blocCnt{font-size:11px;font-weight:700;color:#b8ddff;font-variant-numeric:tabular-nums;padding:1px 6px;border-radius:99px;background:rgba(15,28,48,.8);border:1px solid rgba(114,154,205,.2);flex:none}
+.blocItem[aria-pressed=true] .blocInfo small{color:#bfe8cf}
+.blocCnt{font-size:10.5px;font-weight:700;color:#9eb7d4;font-variant-numeric:tabular-nums;padding:1px 5px;border-radius:99px;background:rgba(15,28,48,.85);border:1px solid rgba(114,154,205,.22);flex:none}
+.blocItem[aria-pressed=true] .blocCnt{color:#0b2312;background:#a9f57e;border-color:#d8ffc0}
+.blocChk{width:18px;height:18px;border-radius:6px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;line-height:1;background:#162438;border:1.5px solid #526a88;color:transparent;transition:background .14s,border-color .14s,color .14s}
+.blocItem[aria-pressed=true] .blocChk{background:linear-gradient(135deg,#b8f98a,#56e59c);border-color:#e2ffd0;color:#082211;box-shadow:0 0 8px rgba(130,245,155,.45)}
 #blocQtyRow{display:flex;flex-direction:column;gap:6px;margin-top:9px}
 #blocQtyWrap{display:flex;align-items:center;gap:6px;background:var(--well);border:1px solid rgba(114,154,205,.24);border-radius:11px;padding:0 12px;min-height:42px}
 #blocQtyWrap span{font-size:12.5px;color:var(--dim);font-weight:680;flex:none}
@@ -3066,7 +3071,7 @@ footer button.primary{flex:1;font-weight:740}
  <section id="card" role="dialog" aria-labelledby="labTitle" aria-modal="true">
   <header>
    <div>
-    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.0.6</small></h1>
+    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.0.7</small></h1>
     <p id="status" role="status">正在读取进度…</p>
    </div>
    <button id="close" aria-label="收起原档编辑器" type="button">×</button>
@@ -5191,7 +5196,9 @@ function mount() {
       const info=elem('span','','blocInfo');
       info.append(elem('b',item.name),elem('small',item.stat));
       const cnt=elem('span','×0','blocCnt');
-      b.append(dot,info,cnt);
+      const chk=elem('span','✓','blocChk');
+      chk.setAttribute('aria-hidden','true');
+      b.append(dot,info,cnt,chk);
       b.addEventListener('click',()=>{
         if(blocSelected.has(item.id))blocSelected.delete(item.id);
         else blocSelected.add(item.id);
