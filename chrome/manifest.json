@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "PokéCatch Kit · 原档编辑器",
   "short_name": "PokéCatch Kit",
-  "description": "PokéCatch Kit v1.0.3：横屏顶栏等比缩放、战斗我方与野外精灵自然比例缩放、全平台免刷新实时辅助工具箱。",
-  "version": "1.0.3",
+  "description": "PokéCatch Kit v1.0.4：重启/版本更新自动记忆并恢复上次开启的功能与倍速，全平台免刷新实时辅助工具箱。",
+  "version": "1.0.4",
   "minimum_chrome_version": "111",
   "host_permissions": ["https://pokecatch-online.app/*"],
   "icons": {

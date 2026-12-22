@@ -9,7 +9,7 @@
 稳定高倍速 · 全模式 100% 必闪必捕 · 收集解锁整合包 · 手机横屏全视野适配
 
 <p>
-  <a href="https://github.com/beaulooooooo/pokecatch-kit/releases"><img src="https://img.shields.io/badge/Version-v1.0.3-a9f57e?style=for-the-badge&logo=github&logoColor=0b1322&labelColor=132238" alt="Version v1.0.3" /></a>
+  <a href="https://github.com/beaulooooooo/pokecatch-kit/releases"><img src="https://img.shields.io/badge/Version-v1.0.4-a9f57e?style=for-the-badge&logo=github&logoColor=0b1322&labelColor=132238" alt="Version v1.0.4" /></a>
   <img src="https://img.shields.io/badge/Chrome-MV3_扩展-5ee6a8?style=for-the-badge&logo=googlechrome&logoColor=0b1322&labelColor=132238" alt="Chrome MV3" />
   <img src="https://img.shields.io/badge/iPhone-Surge_在线更新-7cc4ff?style=for-the-badge&logo=apple&logoColor=0b1322&labelColor=132238" alt="iPhone Surge" />
   <img src="https://img.shields.io/badge/iOS-Scripting_全屏-ffd873?style=for-the-badge&logo=swift&logoColor=0b1322&labelColor=132238" alt="iOS Scripting" />
@@ -91,7 +91,7 @@
         <li><b>手机横屏全视野布局适配</b>：横屏自动紧凑顶栏、单行侧栏菜单与完整图标、缩小顶部通知条与精灵卡片，6 只出战、战斗框与倍速栏完整同屏不裁切（可随时开关）。</li>
         <li><b>iOS 输入防放大</b>：移动端输入框统一 <code>16px</code> + <code>visualViewport</code> 实时贴合，彻底告别输入放大后找不到退出键的问题。</li>
         <li><b>高倍速防卡顿</b>：零高频轮询、MutationObserver 精准驱动，移动端开启高倍速自动精简高开销特效。</li>
-        <li><b>修改记忆系统</b>：自动持久化记录每个模块的上次修改，首页卡片与顶部记忆条一键直达。</li>
+        <li><b>重启/更新自动恢复</b>：退出游戏重进或更新插件版本后，自动记忆并恢复上次开启的全部开关、倍速与环境设置，无需重新逐一打开。</li>
       </ul>
     </td>
   </tr>
