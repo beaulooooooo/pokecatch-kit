@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokéCatch Kit · 原档编辑器 (×5/×8/×10 稳定版 / 手机全屏优化)
 // @namespace    https://pokecatch-online.app/
-// @version      1.0.4
+// @version      1.0.5
 // @description  全功能免刷新实时修改：×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、添加精灵、手机横屏适配与输入防放大。
 // @match        https://pokecatch-online.app/
 // @match        https://pokecatch-online.app/index.html
@@ -10,7 +10,7 @@
 // @grant        none
 // @noframes
 // ==/UserScript==
-// PokéCatch Kit · v1.0.4 (重启/更新后自动记忆并恢复上次开启的功能与倍速 / 全端同步)
+// PokéCatch Kit · v1.0.5 (全页面手机横屏精细修复：队伍精灵对齐居中/培育屋三栏/地图游戏城团体战/设置弹窗等全屏适配)
 (() => {
 'use strict';
 if (window.top !== window || location.origin !== 'https://pokecatch-online.app' ||
@@ -3063,7 +3063,7 @@ footer button.primary{flex:1;font-weight:740}
  <section id="card" role="dialog" aria-labelledby="labTitle" aria-modal="true">
   <header>
    <div>
-    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.0.4</small></h1>
+    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.0.5</small></h1>
     <p id="status" role="status">正在读取进度…</p>
    </div>
    <button id="close" aria-label="收起原档编辑器" type="button">×</button>
@@ -3366,6 +3366,7 @@ function mount() {
     '    padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left)) !important;',
     '  }',
     '  html[data-pc-land="1"] .topbar {',
+    '    box-sizing: border-box !important;',
     '    height: var(--topbar-h) !important;',
     '    gap: 5px !important;',
     '    margin: 0 calc(-1 * max(8px, env(safe-area-inset-right))) 0 calc(-1 * max(8px, env(safe-area-inset-left))) !important;',
@@ -3433,7 +3434,7 @@ function mount() {
     '  html[data-pc-land="1"] .arena .ally:nth-child(1), html[data-pc-land="1"] .arena .ally:nth-child(3), html[data-pc-land="1"] .arena .enemy { bottom: 20% !important; }',
     '  html[data-pc-land="1"] .arena .ally:nth-child(2) { bottom: 16% !important; }',
     '  html[data-pc-land="1"] .arena .mini-lv { font-size: 9px !important; }',
-    '  html[data-pc-land="1"] .arena .adv-controls .chk { font-size: 10px !important; gap: 2px !important; }',
+    '  html[data-pc-land="1"] .arena .adv-controls .chk { font-size: 9.5px !important; gap: 2px !important; }',
     '  html[data-pc-land="1"] .arena .adv-controls .chk input { width: 11px !important; height: 11px !important; }',
     '  html[data-pc-land="1"] .vs-face.tr-face { --s: 62 !important; }',
     '  html[data-pc-land="1"] .vs-card { margin-top: -46px !important; gap: 3px !important; }',
@@ -3441,7 +3442,7 @@ function mount() {
     '  html[data-pc-land="1"] .vs-text { font-size: 28px !important; }',
     '  html[data-pc-land="1"] .arena .battle-log, html[data-pc-land="1"] .arena.pc-has-speeds .battle-log {',
     '    left: calc(var(--tile, 34px) + 10px) !important;',
-    '    right: 164px !important;',
+    '    right: 192px !important;',
     '    bottom: 5px !important;',
     '    min-height: 24px !important;',
     '    padding: 3px 8px !important;',
@@ -3451,24 +3452,58 @@ function mount() {
     '    border-radius: 7px !important;',
     '    box-shadow: inset 0 0 0 1.5px #a9c1e8 !important;',
     '  }',
-    '  html[data-pc-land="1"] .arena .adv-controls { right: 5px !important; bottom: 5px !important; top: auto !important; padding: 2px 4px !important; gap: 3px !important; border-radius: 8px !important; }',
-    '  html[data-pc-land="1"] #speed-btns[data-pc-has-speeds] > button { padding: 2px 4px !important; font-size: 10.5px !important; min-height: 22px !important; }',
+    '  html[data-pc-land="1"] .arena .adv-controls { right: 5px !important; bottom: 5px !important; top: auto !important; padding: 2px 3px !important; gap: 2px !important; border-radius: 8px !important; }',
+    '  html[data-pc-land="1"] #speed-btns[data-pc-has-speeds] > button { padding: 2px 4px !important; font-size: 10px !important; min-height: 22px !important; }',
     '  html[data-pc-land="1"] #screen-adventure .news-feed { height: 44px !important; min-height: 44px !important; max-height: 44px !important; margin-top: 4px !important; padding: 2px 6px !important; zoom: 0.78 !important; }',
     '  html[data-pc-land="1"] #app > main > .screen:not(#screen-adventure) { zoom: 0.68 !important; --topbar-h: 53px !important; }',
-    '  html[data-pc-land="1"] .team-mini { zoom: 1 !important; top: var(--topbar-h) !important; padding: 3px 0 !important; gap: 4px !important; grid-template-columns: repeat(6, minmax(0, 86px)) !important; }',
-    '  html[data-pc-land="1"] .team-mini .slot { max-height: 44px !important; padding: 2px 3px 3px !important; border-radius: 7px !important; }',
-    '  html[data-pc-land="1"] .team-mini .slot .w { zoom: 0.44 !important; }',
-    '  html[data-pc-land="1"] .team-mini .slot .lv { font-size: 9px !important; }',
+    '  html[data-pc-land="1"] #team-slots.team-slots { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 8px !important; padding: 10px !important; }',
+    '  html[data-pc-land="1"] #team-slots .slot { padding: 5px 5px 6px !important; }',
+    '  html[data-pc-land="1"] #team-slots .slot .w { zoom: 0.80 !important; }',
+    '  html[data-pc-land="1"] #team-slots .slot .name { font-size: 13px !important; margin-top: 2px !important; }',
+    '  html[data-pc-land="1"] #team-slots .slot .lv { font-size: 11px !important; }',
+    '  html[data-pc-land="1"] #team-slots .slot-types { top: 4px !important; left: 4px !important; gap: 2px !important; }',
+    '  html[data-pc-land="1"] #team-slots .slot-types .type.sm { font-size: 8.5px !important; line-height: 12px !important; padding: 0 4px !important; }',
+    '  html[data-pc-land="1"] .team-mini { zoom: 1 !important; top: var(--topbar-h) !important; padding: 4px 6px !important; gap: 6px !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important; box-sizing: border-box !important; }',
+    '  html[data-pc-land="1"] .team-mini .slot { aspect-ratio: auto !important; width: 100% !important; height: 58px !important; min-height: 58px !important; max-height: 58px !important; padding: 2px 4px 4px !important; justify-content: flex-end !important; align-items: center !important; border-radius: 7px 7px 7px 14px !important; box-sizing: border-box !important; }',
+    '  html[data-pc-land="1"] .team-mini .slot .w { flex: 1 1 0 !important; min-height: 0 !important; width: 100% !important; margin: 0 !important; zoom: 0.44 !important; display: flex !important; align-items: center !important; justify-content: center !important; overflow: hidden !important; }',
+    '  html[data-pc-land="1"] .team-mini .slot .w .sprbox { height: 78px !important; width: 100% !important; display: flex !important; align-items: center !important; justify-content: center !important; }',
+    '  html[data-pc-land="1"] .team-mini .slot .lv { font-size: 9.5px !important; line-height: 1.1 !important; flex: none !important; margin-top: 0 !important; }',
+    '  html[data-pc-land="1"] .team-mini .slot .xpbar { flex: none !important; height: 3px !important; margin-top: 2px !important; }',
     '  html[data-pc-land="1"] .team-mini .slot .name { display: none !important; }',
-    '  html[data-pc-land="1"] #screen-team .pc-sticky { top: calc(var(--topbar-h) + var(--mini-h, 0px) / 0.68) !important; }',
-    '  html[data-pc-land="1"] .pc-filters input[type=search] { font-size: 16px !important; }',
-    '  html[data-pc-land="1"] .pen-scene { min-height: 230px !important; height: 230px !important; }',
-    '  html[data-pc-land="1"] #screen-casino .cs-scene, html[data-pc-land="1"] #screen-casino .cs-shop { min-height: 0 !important; height: calc((100dvh - 38px) / 0.68 - 90px) !important; }',
+    '  html[data-pc-land="1"] #app > main > .screen:not(#screen-adventure) .pc-sticky { top: calc(var(--topbar-h) + var(--mini-h, 0px) / 0.68) !important; margin-top: 10px !important; }',
+    '  html[data-pc-land="1"] .sf-pan { max-height: calc(72dvh / 0.68) !important; }',
+    '  html[data-pc-land="1"] .pc-filters input[type=search], html[data-pc-land="1"] .fr-form input { font-size: 16px !important; }',
+    '  html[data-pc-land="1"] .pen-top { grid-template-columns: 260px minmax(0, 1fr) 250px !important; gap: 10px !important; padding: 10px !important; }',
+    '  html[data-pc-land="1"] .pen-scene { grid-column: auto !important; order: 0 !important; min-height: 240px !important; height: auto !important; }',
+    '  html[data-pc-land="1"] .pen-mini { zoom: 1 !important; padding: 3px 6px !important; gap: 10px !important; box-sizing: border-box !important; }',
+    '  html[data-pc-land="1"] .pen-mini .pen-list { zoom: 0.50 !important; gap: 5px !important; }',
+    '  html[data-pc-land="1"] #screen-casino .cs-main { max-width: none !important; }',
+    '  html[data-pc-land="1"] #screen-casino[data-tab=shop] .cs-tabs { width: 100% !important; max-width: none !important; }',
+    '  html[data-pc-land="1"] #screen-casino .cs-scene, html[data-pc-land="1"] #screen-casino .cs-shop { min-height: 0 !important; height: calc((100dvh - 38px) / 0.68 - 84px) !important; }',
+    '  html[data-pc-land="1"] #screen-casino .cs-lever { height: 240px !important; margin-top: 60px !important; }',
     '  html[data-pc-land="1"] .ug-bays { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }',
     '  html[data-pc-land="1"] .ug-scene { aspect-ratio: 710 / 185 !important; }',
-    '  html[data-pc-land="1"] .mp-hero { height: 116px !important; }',
-    '  html[data-pc-land="1"] #modal-root > .modal { zoom: 0.72 !important; max-height: calc((100dvh - 16px) / 0.72) !important; }',
+    '  html[data-pc-land="1"] .ug-big > * { zoom: 0.72 !important; }',
+    '  html[data-pc-land="1"] #map-root .pg-cols { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr) !important; gap: 12px !important; }',
+    '  html[data-pc-land="1"] #map-root .mp-det { height: auto !important; min-height: 0 !important; }',
+    '  html[data-pc-land="1"] #map-root .map-body:not(.pg-narrow) .pg-cols > .pg-info { top: calc(var(--topbar-h) + 8px) !important; }',
+    '  html[data-pc-land="1"] .mp-hero { height: 124px !important; }',
+    '  html[data-pc-land="1"] .ot-grid { max-height: calc(64dvh / 0.68) !important; }',
+    '  html[data-pc-land="1"] .ot-gdd { max-height: calc(58dvh / 0.68) !important; }',
+    '  html[data-pc-land="1"] .mk-sell { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 12px !important; }',
+    '  html[data-pc-land="1"] .mk-pc { max-height: calc(66dvh / 0.68) !important; }',
+    '  html[data-pc-land="1"] .raid-scroll { max-height: calc(66dvh / 0.68) !important; }',
+    '  html[data-pc-land="1"] #raid-root > .rh-pn > .pg-info.rh-pane { max-width: 720px !important; }',
+    '  html[data-pc-land="1"] #modal-root > .modal { zoom: 0.72 !important; max-height: calc((100dvh - 16px) / 0.72) !important; max-width: calc((100vw - 32px) / 0.72) !important; }',
+    '  html[data-pc-land="1"] #modal-root > .modal.gd-modal, html[data-pc-land="1"] #modal-root > .modal.gd-modal.opt-modal { height: calc((100dvh - 16px) / 0.72) !important; width: min(1080px, calc((100vw - 32px) / 0.72)) !important; }',
+    '  html[data-pc-land="1"] #modal-root > .modal.gd-modal.gd-tip-modal { height: auto !important; }',
+    '  html[data-pc-land="1"] #modal-root > .modal.dexcard-modal .modal-body { max-height: calc((100dvh - 16px) / 0.72) !important; }',
+    '  html[data-pc-land="1"] #modal-root > .modal .gt-stage { min-height: 150px !important; }',
+    '  html[data-pc-land="1"] #modal-root > .modal .ug-back .modal-body { max-height: calc((100dvh - 64px) / 0.72) !important; }',
     '  html[data-pc-land="1"] #evt-pick .evt-pick { zoom: 0.66 !important; max-height: calc((100dvh - 14px) / 0.66) !important; width: min(920px, calc((100vw - 24px) / 0.66)) !important; }',
+    '  html[data-pc-land="1"] #evt-pick .team-slots:not(.duo) { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 8px !important; padding: 10px !important; }',
+    '  html[data-pc-land="1"] #evt-pick .slot { min-height: 120px !important; }',
+    '  html[data-pc-land="1"] .mvd-root .mvd { zoom: 0.74 !important; height: calc(100dvh / 0.74) !important; }',
     '}',
     '@media (orientation: landscape) and (max-height: 540px) and (min-width: 720px) {',
     '  html[data-pc-land="1"] #screen-adventure.active { display: grid !important; grid-template-columns: minmax(0, 1fr) 172px !important; column-gap: 8px !important; align-items: stretch !important; }',
