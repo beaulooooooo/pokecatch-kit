@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokéCatch Kit · 原档编辑器 (×5/×8/×10 稳定版 / 手机全屏优化)
 // @namespace    https://pokecatch-online.app/
-// @version      1.0.2
+// @version      1.0.3
 // @description  全功能免刷新实时修改：×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、添加精灵、手机横屏适配与输入防放大。
 // @match        https://pokecatch-online.app/
 // @match        https://pokecatch-online.app/index.html
@@ -10,7 +10,7 @@
 // @grant        none
 // @noframes
 // ==/UserScript==
-// PokéCatch Kit · v1.0.2 (修复横屏浮动队伍栏/出没框溢出/地下通道派遣弹窗与悬浮球误报红 / 全端同步)
+// PokéCatch Kit · v1.0.3 (横屏顶栏等比缩放 / 战斗我方与野外精灵自然比例缩放 / 全端同步)
 (() => {
 'use strict';
 if (window.top !== window || location.origin !== 'https://pokecatch-online.app' ||
@@ -2986,7 +2986,7 @@ footer button.primary{flex:1;font-weight:740}
  <section id="card" role="dialog" aria-labelledby="labTitle" aria-modal="true">
   <header>
    <div>
-    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.0.2</small></h1>
+    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.0.3</small></h1>
     <p id="status" role="status">正在读取进度…</p>
    </div>
    <button id="close" aria-label="收起原档编辑器" type="button">×</button>
@@ -3281,7 +3281,7 @@ function mount() {
   // 手机端横屏缩小版网页端全页面协调适配：仅在横屏矮屏（max-height: 540px）生效，桌面端与竖屏零影响。
   const LANDSCAPE_CSS = [
     '@media (orientation: landscape) and (max-height: 540px) {',
-    '  html[data-pc-land="1"] { --topbar-h: 38px !important; }',
+    '  html[data-pc-land="1"] { --topbar-h: 36px !important; }',
     '  html[data-pc-land="1"] #app {',
     '    display: grid !important;',
     '    grid-template-columns: 158px minmax(0, 1fr) !important;',
@@ -3290,18 +3290,11 @@ function mount() {
     '  }',
     '  html[data-pc-land="1"] .topbar {',
     '    height: var(--topbar-h) !important;',
-    '    gap: 6px !important;',
+    '    gap: 5px !important;',
     '    margin: 0 calc(-1 * max(8px, env(safe-area-inset-right))) 0 calc(-1 * max(8px, env(safe-area-inset-left))) !important;',
     '    padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)) !important;',
     '  }',
-    '  html[data-pc-land="1"] .topbar .tb-prof { height: 32px !important; gap: 5px !important; padding: 0 6px 0 2px !important; }',
-    '  html[data-pc-land="1"] .topbar .tb-prof .side-av.tr-face { --s: 26 !important; }',
-    '  html[data-pc-land="1"] .topbar .tb-prof .tc-new { font-size: 8px !important; padding: 0 3px !important; top: -2px !important; left: 14px !important; }',
-    '  html[data-pc-land="1"] .topbar .tb-who { gap: 1px !important; }',
-    '  html[data-pc-land="1"] .topbar .tb-who b { font-size: 12.5px !important; }',
-    '  html[data-pc-land="1"] .topbar .tb-who > small { font-size: 10px !important; }',
-    '  html[data-pc-land="1"] .topbar .side-money { height: 26px !important; padding: 0 8px !important; font-size: 11.5px !important; }',
-    '  html[data-pc-land="1"] .topbar button, html[data-pc-land="1"] .topbar .icon-btn { max-height: 30px !important; }',
+    '  html[data-pc-land="1"] .topbar > * { zoom: 0.70 !important; }',
     '  html[data-pc-land="1"] .side {',
     '    margin-left: 0 !important;',
     '    padding: 5px 5px !important;',
@@ -3339,6 +3332,9 @@ function mount() {
     '  html[data-pc-land="1"] .tl-rail .tl-count { font-size: 10.5px !important; min-width: 28px !important; }',
     '  html[data-pc-land="1"] .tl-rail .timeline { padding: 1px 10px !important; }',
     '  html[data-pc-land="1"] #screen-adventure .arena {',
+    '    --k: 1.25 !important;',
+    '    --ks: 1.05 !important;',
+    '    --kt: 1.25 !important;',
     '    aspect-ratio: auto !important;',
     '    height: calc(100vh - var(--topbar-h) - 82px - env(safe-area-inset-bottom, 0px)) !important;',
     '    height: calc(100dvh - var(--topbar-h) - 82px - env(safe-area-inset-bottom, 0px)) !important;',
@@ -3357,9 +3353,11 @@ function mount() {
     '  html[data-pc-land="1"] .arena .buff-stack { right: 4px !important; bottom: 34px !important; gap: 2px !important; }',
     '  html[data-pc-land="1"] .arena .buff-pill { padding: 1px 2px !important; font-size: 8.5px !important; line-height: 8.5px !important; }',
     '  html[data-pc-land="1"] .arena .buff-pill img { width: 18px !important; height: 18px !important; margin: -3px -2px -2px !important; }',
-    '  html[data-pc-land="1"] .arena .ally img, html[data-pc-land="1"] .arena .enemy img { width: calc(42px * var(--k, 2)) !important; height: calc(35px * var(--k, 2)) !important; object-fit: contain !important; }',
     '  html[data-pc-land="1"] .arena .ally:nth-child(1), html[data-pc-land="1"] .arena .ally:nth-child(3), html[data-pc-land="1"] .arena .enemy { bottom: 20% !important; }',
     '  html[data-pc-land="1"] .arena .ally:nth-child(2) { bottom: 16% !important; }',
+    '  html[data-pc-land="1"] .arena .mini-lv { font-size: 9px !important; }',
+    '  html[data-pc-land="1"] .arena .adv-controls .chk { font-size: 10px !important; gap: 2px !important; }',
+    '  html[data-pc-land="1"] .arena .adv-controls .chk input { width: 11px !important; height: 11px !important; }',
     '  html[data-pc-land="1"] .vs-face.tr-face { --s: 62 !important; }',
     '  html[data-pc-land="1"] .vs-card { margin-top: -46px !important; gap: 3px !important; }',
     '  html[data-pc-land="1"] .vs-name { font-size: 12.5px !important; }',
@@ -3379,7 +3377,7 @@ function mount() {
     '  html[data-pc-land="1"] .arena .adv-controls { right: 5px !important; bottom: 5px !important; top: auto !important; padding: 2px 4px !important; gap: 3px !important; border-radius: 8px !important; }',
     '  html[data-pc-land="1"] #speed-btns[data-pc-has-speeds] > button { padding: 2px 4px !important; font-size: 10.5px !important; min-height: 22px !important; }',
     '  html[data-pc-land="1"] #screen-adventure .news-feed { height: 44px !important; min-height: 44px !important; max-height: 44px !important; margin-top: 4px !important; padding: 2px 6px !important; zoom: 0.78 !important; }',
-    '  html[data-pc-land="1"] #app > main > .screen:not(#screen-adventure) { zoom: 0.68 !important; --topbar-h: 56px !important; }',
+    '  html[data-pc-land="1"] #app > main > .screen:not(#screen-adventure) { zoom: 0.68 !important; --topbar-h: 53px !important; }',
     '  html[data-pc-land="1"] .team-mini { zoom: 1 !important; top: var(--topbar-h) !important; padding: 3px 0 !important; gap: 4px !important; grid-template-columns: repeat(6, minmax(0, 86px)) !important; }',
     '  html[data-pc-land="1"] .team-mini .slot { max-height: 44px !important; padding: 2px 3px 3px !important; border-radius: 7px !important; }',
     '  html[data-pc-land="1"] .team-mini .slot .w { zoom: 0.44 !important; }',

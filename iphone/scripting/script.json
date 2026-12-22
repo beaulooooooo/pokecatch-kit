@@ -4,8 +4,8 @@
     "zh": "PokéCatch 全屏版 (×8)",
     "en": "PokéCatch Fullscreen (x8)"
   },
-  "description": "PokéCatch Kit v1.0.2 — 在 iPhone Scripting 中以全屏模式运行 PokéCatch。",
-  "version": "1.0.2",
+  "description": "PokéCatch Kit v1.0.3 — 在 iPhone Scripting 中以全屏模式运行 PokéCatch。",
+  "version": "1.0.3",
   "color": "rgba(184, 245, 139, 1)",
   "icon": "gamecontroller.fill",
   "runInApp": true
