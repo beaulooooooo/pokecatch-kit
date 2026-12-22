@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "PokéCatch Kit · 原档编辑器",
   "short_name": "PokéCatch Kit",
-  "description": "PokéCatch Kit v1.0.8：免刷新添加 6 种宝可方块（专属彩色高亮卡片）、全页面手机横屏适配与重启自动恢复，全平台实时辅助工具箱。",
-  "version": "1.0.8",
+  "description": "PokéCatch Kit v1.0.9：一键补齐全部普通/异色 Mega 进化石与 8 只传说超级进化，支持添加宝可方块与全端实时辅助。",
+  "version": "1.0.9",
   "minimum_chrome_version": "111",
   "host_permissions": ["https://pokecatch-online.app/*"],
   "icons": {

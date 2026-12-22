@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokéCatch Kit · 原档编辑器 (×5/×8/×10 稳定版 / 手机全屏优化)
 // @namespace    https://pokecatch-online.app/
-// @version      1.0.8
+// @version      1.0.9
 // @description  全功能免刷新实时修改：×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、添加精灵、手机横屏适配与输入防放大。
 // @match        https://pokecatch-online.app/
 // @match        https://pokecatch-online.app/index.html
@@ -10,7 +10,7 @@
 // @grant        none
 // @noframes
 // ==/UserScript==
-// PokéCatch Kit · v1.0.8 (修复宝可方块卡片类名未生效问题，移除冗余对号，采用专属彩色霓虹选中高亮 / 全端同步)
+// PokéCatch Kit · v1.0.9 (升级一键补齐 Mega 进化石：完整补齐普通 42 + 异色 42 超级石与 8 只传说超级进化普通/异色 / 全端同步)
 (() => {
 'use strict';
 if (window.top !== window || location.origin !== 'https://pokecatch-online.app' ||
@@ -3082,7 +3082,7 @@ footer button.primary{flex:1;font-weight:740}
  <section id="card" role="dialog" aria-labelledby="labTitle" aria-modal="true">
   <header>
    <div>
-    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.0.8</small></h1>
+    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.0.9</small></h1>
     <p id="status" role="status">正在读取进度…</p>
    </div>
    <button id="close" aria-label="收起原档编辑器" type="button">×</button>
@@ -3317,7 +3317,7 @@ footer button.primary{flex:1;font-weight:740}
        <label class="pkItem"><input type="checkbox" id="pkQuests" checked><div class="pkText"><b>全地区收集与计数任务</b><small>玛纳菲 20 蛋 · 哲尔尼亚斯 50 蛋 · 亚克诺姆 1,000 训练家 · 伊裴尔塔尔 30,000 击倒 · 酋雷姆/胡帕/盖诺赛克特精英</small></div></label>
        <label class="pkItem"><input type="checkbox" id="pkDoors"><div class="pkText"><b>开启 6 扇传说石碑门</b><small>三神柱 · 雷吉奇卡斯 · 凯路迪欧 · 土地云</small></div></label>
        <label class="pkItem"><input type="checkbox" id="pkEvo"><div class="pkText"><b>补齐 29 种进化与掉落道具 ×10</b><small>全套进化石 · 连接绳 · 鳞片 · 香袋 · 泡沫奶油等</small></div></label>
-       <label class="pkItem"><input type="checkbox" id="pkMega"><div class="pkText"><b>补齐卡洛斯全部 Mega 进化石</b><small>一键补齐所有未拥有的 Mega 进化石（不重复发放）</small></div></label>
+       <label class="pkItem"><input type="checkbox" id="pkMega"><div class="pkText"><b>补齐全部 Mega 进化石（普通 / 异色 / 传说）</b><small>42 颗普通 + 42 颗异色超级石 + 8 只传说超级进化（普通与异色全解锁入库，不重复发放）</small></div></label>
       </div>
       <button id="runUnlockPack" type="button">一键执行所选解锁（已选 2 项）</button>
       <p class="sub" id="unlockNote" role="status" hidden></p>
@@ -5429,16 +5429,62 @@ function mount() {
     for(const k of EVO_ITEMS){if((s.items[k]||0)<10){s.items[k]=10;added++;}}
     return added;
   }
-  function execGrantMega(){
+  function execGrantMega(game,s){
     const mega=gameTable?.Mega;
-    if(!mega||!Array.isArray(mega.GEMS)||typeof mega.give!=='function')return -1;
-    let added=0;
+    if(!mega||!Array.isArray(mega.GEMS)||typeof mega.give!=='function')return null;
+    let normal=0,shiny=0,legNormal=0,legShiny=0;
     for(const gem of mega.GEMS){
       if(!gem?.key)continue;
-      if(typeof mega.found==='function'&&mega.found(gem.key,false))continue;
-      if(mega.give(gem.key,false,1))added++;
+      if(!(typeof mega.found==='function'&&mega.found(gem.key,false))){
+        if(mega.give(gem.key,false,1))normal++;
+      }
+      if(!(typeof mega.found==='function'&&mega.found(gem.key,true))){
+        if(mega.give(gem.key,true,1))shiny++;
+      }
     }
-    return added;
+    const legFallback=[71501,71502,73801,73811,73821,73831,73841,77191];
+    const legIds=(typeof mega.legendMegas==='function'&&Array.isArray(mega.legendMegas())&&mega.legendMegas().length)
+      ?mega.legendMegas():legFallback;
+    if(game&&s){
+      const home=typeof game.homeHere==='function'?game.homeHere():undefined;
+      for(const id of legIds){
+        if(!Number.isInteger(id)||(game.DEX&&!game.DEX[id]))continue;
+        for(const isShiny of [false,true]){
+          const ownedList=typeof game.ownedMons==='function'?game.ownedMons():(Array.isArray(s.mons)?s.mons:[]);
+          const hasMon=ownedList.some(m=>m&&m.id===id&&!!m.shiny===isShiny);
+          const hasDex=isShiny?!!s.dex?.[id]?.shiny:(typeof mega.caught==='function'?!!mega.caught(id):!!s.dex?.[id]);
+          if(hasMon&&hasDex)continue;
+          if(!hasMon){
+            const mon=typeof game.makeMon==='function'
+              ?game.makeMon(id,100,{shiny:isShiny})
+              :{uid:Math.random().toString(36).slice(2,8),id,level:100,xp:0,caughtAt:Date.now(),shiny:isShiny};
+            if(isShiny)mon.shiny=true;
+            mon.hp=typeof game.maxHp==='function'?game.maxHp(mon):100;
+            mon.where='原档添加';
+            if(typeof game.receive==='function')game.receive(mon,home?{home}:{});
+            else if(Array.isArray(s.mons))s.mons.push(mon);
+          }
+          if(!hasDex){
+            if(typeof game.registerDex==='function'){
+              game.registerDex(id,isShiny,home,false);
+            }else{
+              s.dex=obj(s.dex)?s.dex:{};
+              const d=s.dex[id]||(s.dex[id]={caught:0,firstAt:Date.now()});
+              d.caught=Math.max(1,d.caught||0);
+              if(isShiny)d.shiny=1;else d.n=1;
+            }
+          }
+          if(isShiny){
+            s.seenShiny=obj(s.seenShiny)?s.seenShiny:{};
+            s.seenShiny[id]=true;
+            if(s.dex?.[id])s.dex[id].shiny=1;
+          }
+          if(isShiny)legShiny++;else legNormal++;
+        }
+      }
+    }
+    try{gameTable?.Screens?.gems?.render?.();}catch{}
+    return {normal,shiny,legNormal,legShiny,total:normal+shiny+legNormal+legShiny};
   }
   bind('runUnlockPack',()=>{
     if(!canLive())return envNote('请先进入游戏主界面后再执行。');
@@ -5469,9 +5515,17 @@ function mount() {
         shortTags.push('进化道具');
       }
       if(mem.pack.mega){
-        const n=execGrantMega();
-        reports.push(n<0?'未检测到 Mega 系统':n?'补齐 Mega 进化石 '+n+' 颗':'Mega 进化石已集齐');
-        if(n>=0)shortTags.push('Mega石');
+        const r=execGrantMega(game,s);
+        if(!r)reports.push('未检测到 Mega 系统');
+        else if(!r.total)reports.push('普通/异色 Mega 石与传说超级进化均已集齐');
+        else{
+          const parts=[];
+          if(r.normal)parts.push('普通石 '+r.normal+' 颗');
+          if(r.shiny)parts.push('异色石 '+r.shiny+' 颗');
+          if(r.legNormal||r.legShiny)parts.push('传说超级进化 '+(r.legNormal+r.legShiny)+' 只');
+          reports.push('补齐 '+parts.join('、'));
+        }
+        if(r)shortTags.push('全Mega石');
       }
       refreshGameUI();
       if(shortTags.length)recordMem('world','执行：'+shortTags.join(' + '));

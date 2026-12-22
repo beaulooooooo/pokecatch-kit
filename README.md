@@ -9,7 +9,7 @@
 稳定高倍速 · 全模式 100% 必闪必捕 · 收集解锁整合包 · 手机横屏全视野适配
 
 <p>
-  <a href="https://github.com/beaulooooooo/pokecatch-kit/releases"><img src="https://img.shields.io/badge/Version-v1.0.8-a9f57e?style=for-the-badge&logo=github&logoColor=0b1322&labelColor=132238" alt="Version v1.0.8" /></a>
+  <a href="https://github.com/beaulooooooo/pokecatch-kit/releases"><img src="https://img.shields.io/badge/Version-v1.0.9-a9f57e?style=for-the-badge&logo=github&logoColor=0b1322&labelColor=132238" alt="Version v1.0.9" /></a>
   <img src="https://img.shields.io/badge/Chrome-MV3_扩展-5ee6a8?style=for-the-badge&logo=googlechrome&logoColor=0b1322&labelColor=132238" alt="Chrome MV3" />
   <img src="https://img.shields.io/badge/iPhone-Surge_在线更新-7cc4ff?style=for-the-badge&logo=apple&logoColor=0b1322&labelColor=132238" alt="iPhone Surge" />
   <img src="https://img.shields.io/badge/Safari-用户脚本-ff8b7b?style=for-the-badge&logo=safari&logoColor=0b1322&labelColor=132238" alt="Safari Userscript" />
@@ -79,7 +79,7 @@
           <br />② 全地区收集与计数任务（玛纳菲 20 蛋、哲尔尼亚斯 50 蛋、亚克诺姆 1,000 训练家、伊裴尔塔尔 30,000 击倒、精英挑战）
           <br />③ 一键开启 6 扇传说石碑门
           <br />④ 补齐 29 种进化与掉落道具 ×10
-          <br />⑤ 一键补齐卡洛斯全部 Mega 进化石
+          <br />⑤ 一键补齐全部 Mega 进化石（42 普通 + 42 异色 + 8 传说超级进化普通/异色）
         </li>
         <li><b>现象 / 群体战 100%</b>：合众现象怪与卡洛斯群体战（小碎钻）必出。</li>
         <li><b>昼夜 / 天气 / 季节强制切换</b>：实时切换清晨/白天/夜晚、全天气与春夏秋冬。</li>
