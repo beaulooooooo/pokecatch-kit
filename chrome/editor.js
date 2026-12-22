@@ -1,4 +1,4 @@
-// PokéCatch Kit · v1.1.0 (深度体检与稳定性加固：自动恢复树果兜底绑定、云登录防误停、实时操作联动同步、后台防误暂停与全端一致性修复)
+// PokéCatch Kit · v1.1.1 (新增「解除队伍多只 Mega 限制」实时开关：支持单队同时上阵多只不同超级进化且重启保队 / 全端同步)
 (() => {
 'use strict';
 if (window.top !== window || location.origin !== 'https://pokecatch-online.app' ||
@@ -44,11 +44,14 @@ const ADVANCE_KEY = 'pc.direct.advance.12';
 const PERF_KEY = 'pc.direct.perf.12';
 const BG_RUN_KEY = 'pc.direct.bgrun.12';
 const RAID_CATCH_KEY = 'pc.direct.raidcatch.12';
+const MULTI_MEGA_KEY = 'pc.direct.multimega.12';
 const LANDSCAPE_KEY = 'pc.editor.land.20';
 const MEMORY_KEY = 'pc.editor.mem.20';
 const PREFS_KEY = 'pc.editor.prefs.21';
 let bgRun = false, bgDetachedActive = false;
 let raidCatchOn = false, savedRaidCatch = null, savedRaidPity = null;
+let multiMegaOn = false, suppressMegaLimit = 0;
+const multiMegaWrapped = new WeakSet();
 let landscapeFixOn = true;
 let gameReadyHooks = [];
 let pendingEnvPrefs = null, pendingAllPrefs = null, restoredFromPrefs = false;
@@ -72,6 +75,7 @@ function loadSavedPrefs() {
       legendShiny: d.legendShiny === true,
       legend: d.legend === true,
       raidCatch: d.raidCatch === true,
+      multiMega: d.multiMega === true,
       speed: CUSTOM_SPEEDS.includes(Number(d.speed)) ? Number(d.speed) : 0,
       boostRare: d.boostRare === true,
       day: typeof d.day === 'string' ? d.day : '',
@@ -84,7 +88,7 @@ function loadSavedPrefs() {
 function hasAnySavedPref(p) {
   if (!p) return false;
   return !!(p.ko || p.advance || p.bgRun || p.shiny || p.catchAll || p.roamShiny || p.roamCatch ||
-    p.legendShiny || p.legend || p.raidCatch || p.speed || p.boostRare || p.day || p.weather || p.season || (p.keys && p.keys.length));
+    p.legendShiny || p.legend || p.raidCatch || p.multiMega || p.speed || p.boostRare || p.day || p.weather || p.season || (p.keys && p.keys.length));
 }
 let bgAudioCtx = null, bgAudioOsc = null, bgLockRelease = null;
 const nativeHiddenDesc =
@@ -1504,6 +1508,51 @@ function applyRaidCatch(on,persist=true){
   }
   return true;
 }
+// 解除「每队仅限 1 只超级进化」限制：仅在队伍判重/载入检查的同步窗口内临时屏蔽 isMega 合并，
+// 不影响战斗内 Mega 图标、登场动画、图鉴、超级石界面与同种防重逻辑。
+function installMultiMegaHooks(t){
+  if(!t||typeof t!=='object')return false;
+  const forms=t.FORMS,game=t.Game;
+  if(!forms||typeof forms.isMega!=='function'||!game)return false;
+  if(multiMegaWrapped.has(t))return true;
+  try{
+    const origIsMega=forms.isMega;
+    const isMegaDesc=Object.getOwnPropertyDescriptor(forms,'isMega');
+    if(isMegaDesc&&!isMegaDesc.writable&&!isMegaDesc.configurable)return false;
+    forms.isMega=function(id){
+      if(multiMegaOn&&suppressMegaLimit>0)return false;
+      return Reflect.apply(origIsMega,this,arguments);
+    };
+    const wrapMethod=(target,key)=>{
+      if(!target||typeof target[key]!=='function')return;
+      const d=Object.getOwnPropertyDescriptor(target,key);
+      if(d&&!d.writable&&!d.configurable)return;
+      const orig=target[key];
+      target[key]=function(){
+        if(!multiMegaOn)return Reflect.apply(orig,this,arguments);
+        suppressMegaLimit++;
+        try{return Reflect.apply(orig,this,arguments);}
+        finally{suppressMegaLimit--;}
+      };
+    };
+    for(const k of ['beingOf','speciesOf','keepOne','keepAll','holdsOne','oneSpecies','eliteTeam','plannedTeam','activeTeam','receive','putInMon','load']){
+      wrapMethod(game,k);
+    }
+    multiMegaWrapped.add(t);
+    return true;
+  }catch{return false;}
+}
+function applyMultiMega(on,persist=true){
+  multiMegaOn=!!on;
+  if(persist){
+    try{
+      if(multiMegaOn)session?.setItem(MULTI_MEGA_KEY,'1');
+      else session?.removeItem(MULTI_MEGA_KEY);
+    }catch{}
+  }
+  if(gameTable)installMultiMegaHooks(gameTable);
+  return true;
+}
 
 const catchInputs=new WeakMap();
 function prepareCatchInputs(c){
@@ -2731,6 +2780,8 @@ function armWild(request,doc,pace=null,existingSheet=null) {
         if (classic||compact) {
           sheet=result;gameTable=result;release();pace?.attach(result,prep);
           if(raidCatchOn)applyRaidCatch(true,false);
+          if(pendingAllPrefs?.multiMega&&!multiMegaOn)applyMultiMega(true,false);
+          installMultiMegaHooks(result);
           for(const fn of gameReadyHooks.splice(0))try{fn(result);}catch{}
           if(request)checkLink();else active=false;
         }
@@ -2763,11 +2814,11 @@ let local=null,session=null,receipt=null,bootError='',stock=null,wild=null;
 let opts=emptyOptions(),resumeFive=null,liveAdvance=false,resetEnvHook=null;
 const pace=adventurePace(document);
 function stopRunning() {
-  opts=emptyOptions();liveAdvance=false;setBgRun(false);applyRaidCatch(false);
+  opts=emptyOptions();liveAdvance=false;setBgRun(false);applyRaidCatch(false);applyMultiMega(false);
   resumeFive=null;pace.stop();stock?.stop();wild?.stop();
   try{resetEnvHook?.();}catch{}
   try{gameTable?.DAYTIME?.force?.(null);gameTable?.DAYTIME?.forceSeason?.(null);gameTable?.WEATHER?.force?.(null);}catch{}
-  try {session.removeItem(OPTIONS);session.removeItem(ADVANCE_KEY);session.removeItem(BG_RUN_KEY);session.removeItem(RAID_CATCH_KEY);}catch{}
+  try {session.removeItem(OPTIONS);session.removeItem(ADVANCE_KEY);session.removeItem(BG_RUN_KEY);session.removeItem(RAID_CATCH_KEY);session.removeItem(MULTI_MEGA_KEY);}catch{}
 }
 try {
   local=window.localStorage;
@@ -2797,6 +2848,7 @@ try {
   liveAdvance=!!(opts.advance||session.getItem(ADVANCE_KEY)==='1');
   if(session.getItem(BG_RUN_KEY)==='1')setBgRun(true,false);
   if(session.getItem(RAID_CATCH_KEY)==='1')applyRaidCatch(true,false);
+  if(session.getItem(MULTI_MEGA_KEY)==='1')applyMultiMega(true,false);
   // 退出重进或版本更新后 sessionStorage 清空时，自动从 localStorage 恢复上次开启的功能与倍速。
   const savedPrefs=loadSavedPrefs();
   if(savedPrefs&&hasAnySavedPref(savedPrefs)&&!session.getItem(OPTIONS)&&!j){
@@ -2824,6 +2876,7 @@ try {
           if(savedPrefs.advance)liveAdvance=true;
           if(savedPrefs.bgRun)setBgRun(true,false);
           if(savedPrefs.raidCatch)applyRaidCatch(true,false);
+          if(savedPrefs.multiMega)applyMultiMega(true,false);
           if(savedPrefs.speed)resumeFive={a,guest:savedPrefs.guest,mult:savedPrefs.speed,until:Date.now()+45000,fromPrefs:true};
           if(savedPrefs.boostRare||savedPrefs.day||savedPrefs.weather||savedPrefs.season){
             pendingEnvPrefs={boostRare:savedPrefs.boostRare,day:savedPrefs.day,weather:savedPrefs.weather,season:savedPrefs.season};
@@ -3071,7 +3124,7 @@ footer button.primary{flex:1;font-weight:740}
  <section id="card" role="dialog" aria-labelledby="labTitle" aria-modal="true">
   <header>
    <div>
-    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.0</small></h1>
+    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.1</small></h1>
     <p id="status" role="status">正在读取进度…</p>
    </div>
    <button id="close" aria-label="收起原档编辑器" type="button">×</button>
@@ -3159,6 +3212,10 @@ footer button.primary{flex:1;font-weight:740}
       <div class="row option">
        <div><b>后台持续推图</b><p class="sub">Chrome 切标签/最小化保持 ×8 不断连（iOS 切出系统会挂起）</p></div>
        <button id="bgRun" role="switch" aria-label="后台持续推图" aria-checked="false">已关闭</button>
+      </div>
+      <div class="row option">
+       <div><b>解除队伍多只 Mega 限制</b><p class="sub">允许同一队伍同时出战多只超级进化（最多 6 只，重启自动记忆保队）</p></div>
+       <button id="multiMega" role="switch" aria-label="解除队伍多只Mega限制" aria-checked="false">已关闭</button>
       </div>
      </div>
      <div class="box" id="odds">
@@ -3611,7 +3668,7 @@ function mount() {
       label('memLastText',mem.lastText);
     }
     // 2. 四大模块卡片的实时状态角标与上次修改摘要
-    const battleCount=(opts.ko?1:0)+(opts.shiny?1:0)+(opts.catchAll?1:0)+(opts.roamShiny?1:0)+(opts.roamCatch?1:0)+(opts.legendShiny?1:0)+(opts.legend?1:0)+(raidCatchOn?1:0)+(advanceOn()?1:0)+(bgRun?1:0);
+    const battleCount=(opts.ko?1:0)+(opts.shiny?1:0)+(opts.catchAll?1:0)+(opts.roamShiny?1:0)+(opts.roamCatch?1:0)+(opts.legendShiny?1:0)+(opts.legend?1:0)+(raidCatchOn?1:0)+(advanceOn()?1:0)+(bgRun?1:0)+(multiMegaOn?1:0);
     const cardB=el('card-battle');
     if(cardB)cardB.classList.toggle('on',battleCount>0);
     label('badge-battle',battleCount?'已开 '+battleCount+' 项':'未开启');
@@ -3711,7 +3768,7 @@ function mount() {
   const selection = () => targets(initial,mode,picker.value);
   const wildWanted=()=>opts.shiny||opts.catchAll||opts.roamShiny||opts.roamCatch||opts.legend||opts.legendShiny||opts.ko;
   const advanceOn=()=>!!(liveAdvance||opts.advance);
-  const running=()=>!!(advanceOn()||bgRun||raidCatchOn||opts.keys.length||wildWanted()||pace.selected());
+  const running=()=>!!(advanceOn()||bgRun||raidCatchOn||multiMegaOn||opts.keys.length||wildWanted()||pace.selected());
   const envActive=()=>!!(boostRareOn||gameTable?.DAYTIME?.forced||gameTable?.WEATHER?.forced||forcedSeason);
   const hasAnyActiveTool=()=>!!(running()||envActive());
   const bgHidden=()=>!!(document.hidden&&!bgRun);
@@ -3769,6 +3826,7 @@ function mount() {
         legendShiny:!!opts.legendShiny,
         legend:!!opts.legend,
         raidCatch:!!raidCatchOn,
+        multiMega:!!multiMegaOn,
         speed:CUSTOM_SPEEDS.includes(Number(sp))?Number(sp):0,
         boostRare:!!boostRareOn,
         day:gameTable?.DAYTIME?.forced||'',
@@ -3933,13 +3991,13 @@ function mount() {
   let liveBefore,badBefore;
   function mark() {
     if(document.hidden)return;
-    const fast=pace.active(),live=!!(advanceOn()||bgRun||raidCatchOn||opts.keys.length||wildWanted()||fast||pace.waiting());
+    const fast=pace.active(),live=!!(advanceOn()||bgRun||raidCatchOn||multiMegaOn||opts.keys.length||wildWanted()||fast||pace.waiting());
     if(liveBefore!==live){launcher.classList.toggle('live',live);liveBefore=live;}
     const name=statusWild();
     const bad=!!bootError||!!(wildWanted()&&(['partial','error'].includes(wild?.state)||name==='请核对'));
     if(badBefore!==bad){launcher.classList.toggle('bad',bad);badBefore=bad;}
     const waitSp=pace.waitingSpeed();
-    const text=manual?'已暂停':bootError?'提示':waitSp?'×'+waitSp+' 待启':quiet&&live?(wild?.keepFight?.()&&!fieldStopped?(opts.catchAll?'野外':'一击'):'暂停中'):fast?pace.badge():wildWanted()?name:raidCatchOn?'团体战':advanceOn()?'自动':bgRun?'后台':opts.keys.length?'树果':receipt?.changed?'已写入':'原档';
+    const text=manual?'已暂停':bootError?'提示':waitSp?'×'+waitSp+' 待启':quiet&&live?(wild?.keepFight?.()&&!fieldStopped?(opts.catchAll?'野外':'一击'):'暂停中'):fast?pace.badge():wildWanted()?name:raidCatchOn?'团体战':advanceOn()?'自动':bgRun?'后台':multiMegaOn?'多Mega':opts.keys.length?'树果':receipt?.changed?'已写入':'原档';
     if(el('bubble').textContent!==text)label('bubble',text);
     const hint=manual?'辅助已暂停，轻触打开面板，长按恢复':'打开原档编辑器，长按暂停辅助';
     if(launcher.getAttribute('aria-label')!==hint)launcher.setAttribute('aria-label',hint);
@@ -4118,8 +4176,8 @@ function mount() {
     label('pageText',pages?(page+1)+' / '+pages+' 页（共 '+choices.length+' 只）':'');
   }
   function switches(){
-    for(const [k,checked] of [['ko',ko],['advance',advance],['bgRun',bgRun],['raidCatch',raidCatchOn],['roamShiny',roamShiny],['roamCatch',roamCatch],['catchAll',catchAll],['legendShiny',legendShiny],['legend',legend],['shiny',shiny]]){
-      if(k==='advance'||k==='bgRun'||k==='raidCatch')label(k,checked?'已开启':'已关闭');
+    for(const [k,checked] of [['ko',ko],['advance',advance],['bgRun',bgRun],['multiMega',multiMegaOn],['raidCatch',raidCatchOn],['roamShiny',roamShiny],['roamCatch',roamCatch],['catchAll',catchAll],['legendShiny',legendShiny],['legend',legend],['shiny',shiny]]){
+      if(k==='advance'||k==='bgRun'||k==='multiMega'||k==='raidCatch')label(k,checked?'已开启':'已关闭');
       el(k).setAttribute('aria-checked',String(checked));
     }
     statusWild();
@@ -4975,8 +5033,19 @@ function mount() {
     setBgRun(!bgRun);
     saveLivePrefs();
     switches();
-    show('stop',running()||boostRareOn);show('holdTools',!manual&&running());show('actions',(activeSec==='mon'||activeSec==='bag')&&!!initial||running()||boostRareOn);
+    show('stop',hasAnyActiveTool());show('holdTools',!manual&&running());show('actions',(activeSec==='mon'||activeSec==='bag')&&!!initial||hasAnyActiveTool());
     recordMem('battle',bgRun?'开启 后台持续推图':'关闭 后台持续推图');
+    if(initial)refresh();
+    mark();
+  });
+  bind('multiMega',()=>{
+    bootError='';warn('');
+    applyMultiMega(!multiMegaOn);
+    saveLivePrefs();
+    try{gameTable?.App?.refresh?.();}catch{}
+    switches();
+    show('stop',hasAnyActiveTool());show('holdTools',!manual&&running());show('actions',(activeSec==='mon'||activeSec==='bag')&&!!initial||hasAnyActiveTool());
+    recordMem('battle',multiMegaOn?'开启 解除多只 Mega 限制':'关闭 解除多只 Mega 限制');
     if(initial)refresh();
     mark();
   });
@@ -5806,6 +5875,7 @@ function mount() {
           if(p.advance)liveAdvance=true;
           if(p.bgRun)setBgRun(true,false);
           if(p.raidCatch)applyRaidCatch(true,false);
+          if(p.multiMega)applyMultiMega(true,false);
           if(p.speed){resumeFive={a,guest:guest(document),mult:p.speed,until:Date.now()+45000,fromPrefs:true};setTimeout(resumeAfterSettings,150);}
           if(p.boostRare||p.day||p.weather||p.season){
             pendingEnvPrefs={boostRare:p.boostRare,day:p.day,weather:p.weather,season:p.season};

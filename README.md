@@ -9,7 +9,7 @@
 稳定高倍速 · 全模式 100% 必闪必捕 · 收集解锁整合包 · 手机横屏全视野适配
 
 <p>
-  <a href="https://github.com/beaulooooooo/pokecatch-kit/releases"><img src="https://img.shields.io/badge/Version-v1.1.0-a9f57e?style=for-the-badge&logo=github&logoColor=0b1322&labelColor=132238" alt="Version v1.1.0" /></a>
+  <a href="https://github.com/beaulooooooo/pokecatch-kit/releases"><img src="https://img.shields.io/badge/Version-v1.1.1-a9f57e?style=for-the-badge&logo=github&logoColor=0b1322&labelColor=132238" alt="Version v1.1.1" /></a>
   <img src="https://img.shields.io/badge/Chrome-MV3_扩展-5ee6a8?style=for-the-badge&logo=googlechrome&logoColor=0b1322&labelColor=132238" alt="Chrome MV3" />
   <img src="https://img.shields.io/badge/iPhone-Surge_在线更新-7cc4ff?style=for-the-badge&logo=apple&logoColor=0b1322&labelColor=132238" alt="iPhone Surge" />
   <img src="https://img.shields.io/badge/Safari-用户脚本-ff8b7b?style=for-the-badge&logo=safari&logoColor=0b1322&labelColor=132238" alt="Safari Userscript" />
@@ -49,6 +49,7 @@
       <ul>
         <li><b>原生外观倍速栏</b>：内置 <code>×5 / ×8 / ×10</code> 三档稳定加速，与原生 <code>×1 / ×3</code> 互斥高亮；启动期扩容令牌桶，彻底消除抖动降速。</li>
         <li><b>一击必杀 & 自动推图</b>：敌方首次扣血直接击倒；自动跳过徽章与图鉴卡，新地区自动全图循环。</li>
+        <li><b>解除队伍多只 Mega 限制</b>：同一队伍可同时上阵最多 6 只不同超级进化宝可梦，重启自动保队且不破坏 Mega 动画与图标。</li>
         <li><b>后台持续推图</b>：Chrome 切标签/最小化保持 ×8 不断连（不篡改系统时钟与定时器）。</li>
         <li><b>普通野外必闪 / 必捕 100%</b>：兼容野生、群体战与定点静态怪。</li>
         <li><b>徘徊精灵必闪 / 必捕 100%</b>：游走神兽出场变闪光并 100% 捕获。</li>
