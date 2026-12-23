@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokéCatch Kit · 原档编辑器 (×5/×8/×10 稳定版 / 手机全屏优化)
 // @namespace    https://pokecatch-online.app/
-// @version      1.1.4
+// @version      1.1.5
 // @description  全功能免刷新实时修改：×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、添加精灵、手机横屏适配与输入防放大。
 // @match        https://pokecatch-online.app/
 // @match        https://pokecatch-online.app/index.html
@@ -10,7 +10,7 @@
 // @grant        none
 // @noframes
 // ==/UserScript==
-// PokéCatch Kit · v1.1.4 (大仓库专项性能优化：Game.getMon/teamMons O(1) 索引、大存档 save 帧外合并防卡顿、PC 精灵图解码限流、顶栏角标缓存与脚本热路径去全表扫描)
+// PokéCatch Kit · v1.1.5 (全端电脑+手机大仓库深度防卡顿：根治战斗/滚动/电脑界面的 O(N²) 进化与判重扫描、顶栏交易角标缓存、getMon O(1) 索引、大存档帧外合并与精灵图限流)
 (() => {
 'use strict';
 if (window.top !== window || location.origin !== 'https://pokecatch-online.app' ||
@@ -1567,9 +1567,154 @@ const MULTI_MEGA_METHODS=new Set([
   'receive','putInMon','evolveMon','trimNow','load'
 ]);
 let multiMegaFormsHooked=false,multiMegaGameHooked=false;
-let pcPerfGetMonHooked=false,pcPerfTeamMonsHooked=false,pcPerfSaveHooked=false,pcPerfSpritesHooked=false,pcPerfBadgesHooked=false;
+let pcPerfGetMonHooked=false,pcPerfTeamMonsHooked=false,pcPerfSaveHooked=false,pcPerfSpritesHooked=false,pcPerfBadgesHooked=false,pcPerfEvoHooked=false,pcPerfDupHooked=false;
+let pcStateRev=0;
 let flushPendingGameSave=()=>{};
 let disarmMultiMegaSeal=()=>{};
+let femaleEvoBasesCache=null;
+function getFemaleEvoBases(){
+  if(femaleEvoBasesCache)return femaleEvoBasesCache;
+  const set=new Set([666,521,593,668]);
+  try{
+    const list=gameTable?.FORMS?.LIST;
+    if(Array.isArray(list)){
+      for(const f of list)if(f&&f.female&&f.base!=null)set.add(f.base);
+      femaleEvoBasesCache=set;
+    }
+  }catch{}
+  return set;
+}
+function pcEvoEpoch(game,includeEnv=false){
+  const s=game?.S;
+  if(!s)return '';
+  const mons=s.mons,len=Array.isArray(mons)?mons.length:0;
+  const lastUid=len?(mons[len-1]?.uid||''):'';
+  const penLen=s.pension?.mons?.length||0;
+  const keepDupN=s.keepDup?Object.keys(s.keepDup).length:0;
+  const base=pcStateRev+'|'+len+'|'+lastUid+'|'+(s.stats?.evolutions||0)+'|'+(s.under?.gemsSpent||0)+'|'+penLen+'|'+
+    (s.link?.side||'')+'|'+(s.adv?.unlocked||0)+'|'+keepDupN+'|'+
+    (s.tradeOut?1:0)+(s.tradeIn?1:0)+(s.worldOuts?.length||0);
+  if(!includeEnv)return base;
+  const teamKey=Array.isArray(s.team)?s.team.join(','):'';
+  const dt=gameTable?.DAYTIME?.current?.()||'';
+  const wt=gameTable?.WEATHER?.current?.(s.adv?.nodes?.[s.adv?.node])||'';
+  return base+'|'+teamKey+'|'+dt+'|'+wt;
+}
+function isUidSensitiveEvo(id,evos){
+  if(!Array.isArray(evos)||evos.length>1||id===665)return true;
+  const fb=getFemaleEvoBases();
+  for(let i=0;i<evos.length;i++)if(fb.has(evos[i]?.to))return true;
+  return false;
+}
+function wrapCachedLevelEvo(orig,game,isList){
+  let lastEpoch='',cache=new Map();
+  return function(h){
+    if(!h||h.id==null)return isList?[]:null;
+    const evos=gameTable?.EVOLUTIONS?.[h.id];
+    if(Array.isArray(evos)){
+      let anyLv=false;
+      for(let i=0;i<evos.length;i++){
+        if(evos[i]?.level&&h.level>=evos[i].level){anyLv=true;break;}
+      }
+      if(!anyLv)return isList?[]:null;
+    }else if(gameTable?.EVOLUTIONS){
+      return isList?[]:null;
+    }
+    const monsLen=game?.S?.mons?.length||0;
+    if(monsLen<120)return Reflect.apply(orig,this,arguments);
+    const epoch=pcEvoEpoch(game,true);
+    if(epoch!==lastEpoch){lastEpoch=epoch;cache.clear();}
+    const uidPart=isUidSensitiveEvo(h.id,evos)?(':'+h.uid):'';
+    const key=h.id+':'+h.level+':'+(h.shiny?1:0)+':'+(h.reg||'')+':'+(h.rank>0?1:0)+uidPart;
+    if(cache.has(key))return cache.get(key);
+    const res=Reflect.apply(orig,this,arguments);
+    if(cache.size>4000)cache.clear();
+    cache.set(key,res);
+    return res;
+  };
+}
+function wrapCachedFlipEvo(orig,game){
+  let lastEpoch='',cache=new Map();
+  return function(h){
+    if(!h||h.id==null)return null;
+    const evos=gameTable?.EVOLUTIONS?.[h.id];
+    const flips=gameTable?.CONFIG?.FLIP_EVOLUTIONS;
+    if(gameTable?.EVOLUTIONS&&flips){
+      if(!Array.isArray(evos))return null;
+      let anyFlip=false;
+      for(let i=0;i<evos.length;i++){
+        if(evos[i]?.level&&flips[evos[i].to]&&h.level>=evos[i].level){anyFlip=true;break;}
+      }
+      if(!anyFlip)return null;
+    }
+    const monsLen=game?.S?.mons?.length||0;
+    if(monsLen<120)return Reflect.apply(orig,this,arguments);
+    const epoch=pcEvoEpoch(game,false);
+    if(epoch!==lastEpoch){lastEpoch=epoch;cache.clear();}
+    const key=h.id+':'+h.level+':'+(h.shiny?1:0)+':'+(h.reg||'')+':'+(h.rank>0?1:0);
+    if(cache.has(key))return cache.get(key);
+    const res=Reflect.apply(orig,this,arguments);
+    if(cache.size>2000)cache.clear();
+    cache.set(key,res);
+    return res;
+  };
+}
+function wrapCachedItemEvo(orig,game){
+  let lastEpoch='',cache=new Map();
+  return function(h){
+    if(!h||h.id==null)return [];
+    const evos=gameTable?.EVOLUTIONS?.[h.id];
+    if(gameTable?.EVOLUTIONS){
+      if(!Array.isArray(evos))return [];
+      let anyItem=false;
+      for(let i=0;i<evos.length;i++){if(evos[i]?.item){anyItem=true;break;}}
+      if(!anyItem)return [];
+    }
+    const monsLen=game?.S?.mons?.length||0;
+    if(monsLen<120)return Reflect.apply(orig,this,arguments);
+    const dt=gameTable?.DAYTIME?.current?.()||'';
+    const epoch=pcEvoEpoch(game,false)+'|'+dt;
+    if(epoch!==lastEpoch){lastEpoch=epoch;cache.clear();}
+    const key=h.id+':'+(h.shiny?1:0)+':'+(h.reg||'')+':'+(h.rank>0?1:0);
+    if(cache.has(key))return cache.get(key);
+    const res=Reflect.apply(orig,this,arguments);
+    if(cache.size>2000)cache.clear();
+    cache.set(key,res);
+    return res;
+  };
+}
+function wrapCachedEvoBlocked(orig,game){
+  let lastEpoch='',cache=new Map();
+  return function(h,to){
+    if(!h||to==null)return Reflect.apply(orig,this,arguments);
+    const monsLen=game?.S?.mons?.length||0;
+    if(monsLen<120)return Reflect.apply(orig,this,arguments);
+    const epoch=pcEvoEpoch(game,false);
+    if(epoch!==lastEpoch){lastEpoch=epoch;cache.clear();}
+    const key=h.id+':'+to+':'+(h.shiny?1:0)+':'+(h.reg||'')+':'+(h.rank>0?1:0);
+    if(cache.has(key))return cache.get(key);
+    const res=Reflect.apply(orig,this,arguments);
+    if(cache.size>4000)cache.clear();
+    cache.set(key,res);
+    return res;
+  };
+}
+function wrapCachedDupCheck(orig,game){
+  let lastEpoch='',cache=new Map();
+  return function(h,home){
+    if(!h||h.id==null)return Reflect.apply(orig,this,arguments);
+    const monsLen=game?.S?.mons?.length||0;
+    if(monsLen<120)return Reflect.apply(orig,this,arguments);
+    const epoch=pcEvoEpoch(game,false);
+    if(epoch!==lastEpoch){lastEpoch=epoch;cache.clear();}
+    const key=h.id+':'+(h.shiny?1:0)+':'+(home||h.reg||'');
+    if(cache.has(key))return cache.get(key);
+    const res=Reflect.apply(orig,this,arguments);
+    if(cache.size>4000)cache.clear();
+    cache.set(key,res);
+    return res;
+  };
+}
 let monIdxArr=null,monIdxLen=-1,monIdxMap=new Map();
 function rebuildMonIndex(mons){
   monIdxMap.clear();
@@ -1725,6 +1870,26 @@ function installPcBadgeHooks(t){
         };
       }
     }
+    if(screens.trade&&typeof screens.trade.npcBadge==='function'){
+      const d=Object.getOwnPropertyDescriptor(screens.trade,'npcBadge');
+      if(!d||d.writable||d.configurable){
+        const origTradeBadge=screens.trade.npcBadge;
+        let lastKey='',lastAt=0,lastVal=0;
+        screens.trade.npcBadge=function npcBadge(){
+          const s=game.S,mons=s?.mons;
+          if(Array.isArray(mons)&&mons.length>=150){
+            const lastUid=mons.length?mons[mons.length-1]?.uid:'';
+            const doneN=s.adv?.npcTrades?Object.keys(s.adv.npcTrades).length:0;
+            const key=pcStateRev+':'+mons.length+':'+lastUid+':'+(s.adv?.chapter||0)+':'+doneN;
+            const now=Date.now();
+            if(key===lastKey&&now-lastAt<1500)return lastVal;
+            lastKey=key;lastAt=now;
+            return lastVal=Reflect.apply(origTradeBadge,this,arguments);
+          }
+          return Reflect.apply(origTradeBadge,this,arguments);
+        };
+      }
+    }
     pcPerfBadgesHooked=true;
   }catch{}
 }
@@ -1734,16 +1899,18 @@ function wrapIsMegaFn(orig){
     return Reflect.apply(orig,this,arguments);
   };
 }
-function wrapMultiMegaMethod(orig){
+function wrapMultiMegaMethod(orig,bumpRev=false){
   return function(){
+    if(bumpRev)pcStateRev++;
     if(!multiMegaOn)return Reflect.apply(orig,this,arguments);
     suppressMegaLimit++;
     try{return Reflect.apply(orig,this,arguments);}
-    finally{suppressMegaLimit--;}
+    finally{suppressMegaLimit--;if(bumpRev)pcStateRev++;}
   };
 }
+const PC_MUTATE_METHODS=new Set(['receive','putInMon','evolveMon','trimNow','load']);
 function armMultiMegaSeal(){
-  if(multiMegaFormsHooked&&multiMegaGameHooked&&pcPerfGetMonHooked&&pcPerfSaveHooked&&pcPerfSpritesHooked)return;
+  if(multiMegaFormsHooked&&multiMegaGameHooked&&pcPerfGetMonHooked&&pcPerfSaveHooked&&pcPerfSpritesHooked&&pcPerfEvoHooked&&pcPerfDupHooked)return;
   const savedDefineProp=Object.defineProperty;
   if(typeof savedDefineProp!=='function')return;
   let activeSeal=true,timer=0;
@@ -1771,7 +1938,7 @@ function armMultiMegaSeal(){
           if(MULTI_MEGA_METHODS.has(prop)){
             const orig=desc.get();
             if(typeof orig==='function'){
-              const wrapped=wrapMultiMegaMethod(orig);
+              const wrapped=wrapMultiMegaMethod(orig,PC_MUTATE_METHODS.has(prop));
               nextDesc=Object.assign({},desc,{get:()=>wrapped});
               multiMegaGameHooked=true;
               multiMegaWrapped.add(target);
@@ -1796,6 +1963,30 @@ function armMultiMegaSeal(){
               const wrapped=wrapOptimizedSave(orig,target);
               nextDesc=Object.assign({},desc,{get:()=>wrapped});
               pcPerfSaveHooked=true;
+            }
+          }else if(prop==='levelEvolution'||prop==='levelEvolutions'||prop==='flipEvolution'||prop==='itemEvolutions'||prop==='evoBlocked'){
+            const orig=desc.get();
+            if(typeof orig==='function'){
+              const wrapped=prop==='levelEvolution'?wrapCachedLevelEvo(orig,target,false)
+                :prop==='levelEvolutions'?wrapCachedLevelEvo(orig,target,true)
+                :prop==='flipEvolution'?wrapCachedFlipEvo(orig,target)
+                :prop==='itemEvolutions'?wrapCachedItemEvo(orig,target)
+                :wrapCachedEvoBlocked(orig,target);
+              nextDesc=Object.assign({},desc,{get:()=>wrapped});
+              pcPerfEvoHooked=true;
+            }
+          }else if(prop==='isDup'||prop==='overRoom'){
+            const orig=desc.get();
+            if(typeof orig==='function'){
+              const wrapped=wrapCachedDupCheck(orig,target);
+              nextDesc=Object.assign({},desc,{get:()=>wrapped});
+              pcPerfDupHooked=true;
+            }
+          }else if(prop==='releaseMon'||prop==='setKeep'||prop==='toPension'||prop==='fromPension'||prop==='swapPension'){
+            const orig=desc.get();
+            if(typeof orig==='function'){
+              const wrapped=function(){pcStateRev++;try{return Reflect.apply(orig,this,arguments);}finally{pcStateRev++;}};
+              nextDesc=Object.assign({},desc,{get:()=>wrapped});
             }
           }
         }
@@ -1826,17 +2017,20 @@ function installMultiMegaHooks(t){
   // 非封锁环境（开发/本地/测试）兜底挂载大仓库性能钩子
   if(game){
     try{
-      if(!pcPerfGetMonHooked&&typeof game.getMon==='function'){
-        const d=Object.getOwnPropertyDescriptor(game,'getMon');
-        if(!d||d.writable||d.configurable){game.getMon=wrapFastGetMon(game.getMon,game);pcPerfGetMonHooked=true;}
+      const canWrap=k=>{if(typeof game[k]!=='function')return false;const d=Object.getOwnPropertyDescriptor(game,k);return !d||d.writable||d.configurable;};
+      if(!pcPerfGetMonHooked&&canWrap('getMon')){game.getMon=wrapFastGetMon(game.getMon,game);pcPerfGetMonHooked=true;}
+      if(!pcPerfTeamMonsHooked&&canWrap('teamMons')){game.teamMons=wrapFastTeamMons(game.teamMons,game);pcPerfTeamMonsHooked=true;}
+      if(!pcPerfSaveHooked&&canWrap('save')){game.save=wrapOptimizedSave(game.save,game);pcPerfSaveHooked=true;}
+      if(!pcPerfEvoHooked){
+        if(canWrap('levelEvolution')){game.levelEvolution=wrapCachedLevelEvo(game.levelEvolution,game,false);pcPerfEvoHooked=true;}
+        if(canWrap('levelEvolutions')){game.levelEvolutions=wrapCachedLevelEvo(game.levelEvolutions,game,true);pcPerfEvoHooked=true;}
+        if(canWrap('flipEvolution')){game.flipEvolution=wrapCachedFlipEvo(game.flipEvolution,game);pcPerfEvoHooked=true;}
+        if(canWrap('itemEvolutions')){game.itemEvolutions=wrapCachedItemEvo(game.itemEvolutions,game);pcPerfEvoHooked=true;}
+        if(canWrap('evoBlocked')){game.evoBlocked=wrapCachedEvoBlocked(game.evoBlocked,game);pcPerfEvoHooked=true;}
       }
-      if(!pcPerfTeamMonsHooked&&typeof game.teamMons==='function'){
-        const d=Object.getOwnPropertyDescriptor(game,'teamMons');
-        if(!d||d.writable||d.configurable){game.teamMons=wrapFastTeamMons(game.teamMons,game);pcPerfTeamMonsHooked=true;}
-      }
-      if(!pcPerfSaveHooked&&typeof game.save==='function'){
-        const d=Object.getOwnPropertyDescriptor(game,'save');
-        if(!d||d.writable||d.configurable){game.save=wrapOptimizedSave(game.save,game);pcPerfSaveHooked=true;}
+      if(!pcPerfDupHooked){
+        if(canWrap('isDup')){game.isDup=wrapCachedDupCheck(game.isDup,game);pcPerfDupHooked=true;}
+        if(canWrap('overRoom')){game.overRoom=wrapCachedDupCheck(game.overRoom,game);pcPerfDupHooked=true;}
       }
     }catch{}
   }
@@ -3478,7 +3672,7 @@ footer button.primary{flex:1;font-weight:740}
  <section id="card" role="dialog" aria-labelledby="labTitle" aria-modal="true">
   <header>
    <div>
-    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.4</small></h1>
+    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.5</small></h1>
     <p id="status" role="status">正在读取进度…</p>
    </div>
    <button id="close" aria-label="收起原档编辑器" type="button">×</button>
@@ -4792,7 +4986,7 @@ function mount() {
       const ms=selection();
       const plan={mode,uid:picker.value,level:Number(field.value),fruits:chosen(),advance,shiny,catchAll,roamShiny,roamCatch,legend,legendShiny,ko,money:moneyTarget(),shards:shardTarget()};
       const job=makeJob(initial,plan,Date.now());
-      const curView=canLive()?readLiveRoster(gameTable.Game.S):(fresh===true?initial:unpack(raw()));
+      const curView=fresh===true?initial:(canLive()?readLiveRoster(gameTable.Game.S):unpack(raw()));
       verifyJob(curView,job);
       review(true); pending=job;
       const change=ms.filter(m=>m.level!==plan.level);
