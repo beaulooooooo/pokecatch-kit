@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokéCatch Kit · 原档编辑器 (×5/×8/×10 稳定版 / 手机全屏优化)
 // @namespace    https://pokecatch-online.app/
-// @version      1.1.3
+// @version      1.1.4
 // @description  全功能免刷新实时修改：×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、添加精灵、手机横屏适配与输入防放大。
 // @match        https://pokecatch-online.app/
 // @match        https://pokecatch-online.app/index.html
@@ -10,7 +10,7 @@
 // @grant        none
 // @noframes
 // ==/UserScript==
-// PokéCatch Kit · v1.1.3 (修复切换设备云同步登录时原始盖欧卡 73821 普通/异色超级石被游戏内置 fix1512 校验清理的问题，同步补齐 8 只传说超级进化 elite.mc/cx 捕获记录)
+// PokéCatch Kit · v1.1.4 (大仓库专项性能优化：Game.getMon/teamMons O(1) 索引、大存档 save 帧外合并防卡顿、PC 精灵图解码限流、顶栏角标缓存与脚本热路径去全表扫描)
 (() => {
 'use strict';
 if (window.top !== window || location.origin !== 'https://pokecatch-online.app' ||
@@ -1313,9 +1313,37 @@ function legendTarget(a,b,game,zones) {
 function legendMember(r,m){
   return m&&String(m.id)===String(r.id)&&!!m.shiny===r.shiny;
 }
+function snapshotBeforeMons(mons){
+  if(!Array.isArray(mons))return null;
+  if(mons.length<=200)return {set:new Set(mons.map(m=>String(m?.uid))),len:mons.length};
+  const tail=new Set();
+  for(let i=Math.max(0,mons.length-8);i<mons.length;i++)tail.add(String(mons[i]?.uid));
+  return {set:null,len:mons.length,tail};
+}
+function isNewMonSince(snap,m,idx){
+  if(!snap||!m||!idOK(m.uid))return false;
+  const uid=String(m.uid);
+  if(snap.set)return !snap.set.has(uid);
+  return idx>=Math.max(0,snap.len-2)&&!snap.tail.has(uid);
+}
+function isOwnedMonRef(s,w){
+  if(!s||!w||!Array.isArray(s.mons))return false;
+  if(s.mons.length<=64)return s.mons.includes(w);
+  if(w.uid!=null){
+    const u=String(w.uid);
+    if(Array.isArray(s.team)&&s.team.some(k=>k!=null&&String(k)===u))return true;
+    if(Array.isArray(s.road)&&s.road.some(k=>k!=null&&String(k)===u))return true;
+  }
+  return false;
+}
 function newLegend(r){
-  return !!r.before&&Array.isArray(r.s.mons)&&r.s.mons.some(m=>
-    legendMember(r,m)&&idOK(m.uid)&&!r.before.has(String(m.uid)));
+  if(!r.before||!Array.isArray(r.s.mons))return false;
+  const mons=r.s.mons,start=r.before.set?0:Math.max(0,r.before.len-2);
+  for(let i=start;i<mons.length;i++){
+    const m=mons[i];
+    if(legendMember(r,m)&&isNewMonSince(r.before,m,i))return true;
+  }
+  return false;
 }
 // 仅核实失败后尝试一次。目标和区域仍需一致，已入库、重复、无空位时跳过。
 function collectLegend(r,game,zones,seen){
@@ -1342,8 +1370,15 @@ function collectLegend(r,game,zones,seen){
   seen.add(key);if(seen.size>512)seen.delete(seen.values().next().value);
   let got;
   try{got=game.receive(mon,{home,room:true,rise:false});}catch{}
-  if(!s.mons.some(m=>legendMember(r,m)&&idOK(m.uid)&&!r.before.has(String(m.uid))&&
-    (String(m.uid)===String(uid)||m===got?.mon||String(m.uid)===String(got?.mon?.uid))))
+  let addedOK=false;
+  for(let i=r.before.set?0:Math.max(0,r.before.len-2);i<s.mons.length;i++){
+    const m=s.mons[i];
+    if(legendMember(r,m)&&isNewMonSince(r.before,m,i)&&
+      (String(m.uid)===String(uid)||m===got?.mon||String(m.uid)===String(got?.mon?.uid))){
+      addedOK=true;break;
+    }
+  }
+  if(!addedOK)
     return '未核实新增成员，未重试';
   return '补收已入库 · 不计副本通关';
 }
@@ -1358,7 +1393,7 @@ function roamingTarget(game,cfg,a,b){
      b.trainer||b.raid||b.megaRaid||b.tower||b.league||b.nocatch||b.wb||b.chapterBoss||
      b.chroma||b.elite||b.reward||b.veiled||b.spirit)return null;
   const w=b.enemies[0],s=game.S;
-  if(!w||!idOK(w.id)||w.nocatch||w.veiled||w.spirit||w.raid||s.mons?.includes?.(w))return null;
+  if(!w||!idOK(w.id)||w.nocatch||w.veiled||w.spirit||w.raid||isOwnedMonRef(s,w))return null;
   const id=String(w.id),match=x=>String(x)===id;
   const data=game.DEX?.[w.id],roam=s.roam;
   const markers=[b.roam,b.roamer,w.roam].filter(Boolean);
@@ -1520,9 +1555,11 @@ function applyRaidCatch(on,persist=true){
   }
   return true;
 }
-// 解除「每队仅限 1 只超级进化」限制：仅在队伍判重/载入检查的同步窗口内临时屏蔽 isMega 合并，
-// 不影响战斗内 Mega 图标、登场动画、图鉴、超级石界面与同种防重逻辑。
-// 正式服 a.__seal() 会在 Object.freeze(table) 之前用 _u() 将 FORMS / Game 方法锁死为 configurable:false getter，
+// 解除「每队仅限 1 只超级进化」限制 + 大仓库性能优化引擎：
+// 1) 多只 Mega：仅在队伍判重/载入检查的同步窗口内临时屏蔽 isMega 合并，不影响战斗图标/动画/图鉴。
+// 2) 大仓库防卡顿：Game.getMon/teamMons O(1) 索引、大存档 Game.save 帧外合并（切后台/退出/手动操作立即同步落盘）、
+//    UI.keepSprites 解码限流（<=80 张）、Screens.team/pokedex 顶栏角标缓存。
+// 正式服 a.__seal() 会在 Object.freeze(table) 之前用 _u() 将模块方法锁死为 configurable:false getter，
 // 因此在 Object.freeze(Math) → Object.freeze(table) 的同步启动窗内精准拦截 _u() 的 defineProperty，接入即立刻还原原生 Object.defineProperty。
 const MULTI_MEGA_METHODS=new Set([
   'beingOf','speciesOf','keepOne','keepAll','holdsOne',
@@ -1530,7 +1567,167 @@ const MULTI_MEGA_METHODS=new Set([
   'receive','putInMon','evolveMon','trimNow','load'
 ]);
 let multiMegaFormsHooked=false,multiMegaGameHooked=false;
+let pcPerfGetMonHooked=false,pcPerfTeamMonsHooked=false,pcPerfSaveHooked=false,pcPerfSpritesHooked=false,pcPerfBadgesHooked=false;
+let flushPendingGameSave=()=>{};
 let disarmMultiMegaSeal=()=>{};
+let monIdxArr=null,monIdxLen=-1,monIdxMap=new Map();
+function rebuildMonIndex(mons){
+  monIdxMap.clear();
+  for(let i=0;i<mons.length;i++){
+    const u=mons[i]?.uid;
+    if(u!=null)monIdxMap.set(u,i);
+  }
+  monIdxArr=mons;
+  monIdxLen=mons.length;
+}
+function fastGetMonFromS(s,uid){
+  const mons=s?.mons;
+  if(!Array.isArray(mons)||mons.length<64)return undefined;
+  if(mons!==monIdxArr||mons.length!==monIdxLen)rebuildMonIndex(mons);
+  let idx=monIdxMap.get(uid);
+  if(idx!==undefined){
+    const hit=mons[idx];
+    if(hit&&hit.uid===uid)return hit;
+    rebuildMonIndex(mons);
+    idx=monIdxMap.get(uid);
+    if(idx!==undefined&&mons[idx]?.uid===uid)return mons[idx];
+  }
+  return null;
+}
+function wrapFastGetMon(orig,game){
+  return function getMon(uid){
+    if(typeof uid==='string'&&(uid.startsWith('t:')||uid.startsWith('c:')))return Reflect.apply(orig,this,arguments);
+    const s=game?.S;
+    const hit=fastGetMonFromS(s,uid);
+    if(hit)return hit;
+    const fb=Reflect.apply(orig,this,arguments);
+    if(hit===null&&fb&&Array.isArray(s?.mons)&&s.mons.length>=64&&fb.uid===uid){
+      // 罕见同长度原地替换场景：自动重建索引避免再次 miss
+      rebuildMonIndex(s.mons);
+    }
+    return fb;
+  };
+}
+function wrapFastTeamMons(orig,game){
+  return function teamMons(list){
+    const s=game?.S,mons=s?.mons;
+    if(!Array.isArray(mons)||mons.length<64)return Reflect.apply(orig,this,arguments);
+    let uids=list;
+    if(uids===undefined){
+      if(s.adv?.tower||s.adv?.event||s.adv?.league||s.adv?.zone||s.link||!Array.isArray(s.road)||!s.road.length){
+        return Reflect.apply(orig,this,arguments);
+      }
+      uids=s.road;
+    }
+    if(!Array.isArray(uids))return Reflect.apply(orig,this,arguments);
+    const out=[];
+    for(let i=0;i<uids.length;i++){
+      const u=uids[i];
+      if(typeof u==='string'&&(u.startsWith('t:')||u.startsWith('c:')))return Reflect.apply(orig,this,arguments);
+      const m=fastGetMonFromS(s,u);
+      if(m)out.push(m);
+      else return Reflect.apply(orig,this,arguments);
+    }
+    return out;
+  };
+}
+function wrapOptimizedSave(orig,game){
+  let lastSaveAt=0,timer=0,idleId=0,pendingArg=undefined,dirty=false;
+  const runNow=()=>{
+    if(!dirty)return;
+    dirty=false;
+    if(timer){try{clearTimeout(timer);}catch{} timer=0;}
+    if(idleId&&typeof cancelIdleCallback==='function'){try{cancelIdleCallback(idleId);}catch{} idleId=0;}
+    const arg=pendingArg;
+    pendingArg=undefined;
+    lastSaveAt=Date.now();
+    return Reflect.apply(orig,game,arg!==undefined?[arg]:[]);
+  };
+  flushPendingGameSave=runNow;
+  return function save(arg){
+    const monsLen=game?.S?.mons?.length||0;
+    const immediate=monsLen<300||arg?.force===true||getRealHidden();
+    if(immediate){
+      if(dirty){
+        dirty=false;
+        if(timer){try{clearTimeout(timer);}catch{} timer=0;}
+        if(idleId&&typeof cancelIdleCallback==='function'){try{cancelIdleCallback(idleId);}catch{} idleId=0;}
+        pendingArg=undefined;
+      }
+      lastSaveAt=Date.now();
+      return Reflect.apply(orig,this,arguments);
+    }
+    // 合并高频保存：非 idle 标记优先保留（确保云同步即时感知）；首帧后 40ms 写入，突发连写 1.8s 合并一次，杜绝大存档同步卡顿。
+    if(!dirty||arg?.idle!==true)pendingArg=arg;
+    dirty=true;
+    if(timer||idleId)return;
+    const elapsed=Date.now()-lastSaveAt;
+    const delay=elapsed>=1800?40:Math.max(40,1800-elapsed);
+    timer=setTimeout(()=>{
+      timer=0;
+      if(!dirty)return;
+      if(typeof requestIdleCallback==='function'&&!getRealHidden()){
+        idleId=requestIdleCallback(()=>{idleId=0;runNow();},{timeout:600});
+      }else{
+        runNow();
+      }
+    },delay);
+  };
+}
+function wrapCappedKeepSprites(orig){
+  return function keepSprites(list){
+    if(Array.isArray(list)&&list.length>80){
+      return Reflect.apply(orig,this,[list.slice(0,80)]);
+    }
+    return Reflect.apply(orig,this,arguments);
+  };
+}
+function installPcBadgeHooks(t){
+  if(pcPerfBadgesHooked||!t||typeof t!=='object')return;
+  const game=t.Game,screens=t.Screens;
+  if(!game||!screens)return;
+  try{
+    if(screens.team&&typeof screens.team.newCount==='function'){
+      const d=Object.getOwnPropertyDescriptor(screens.team,'newCount');
+      if(!d||d.writable||d.configurable){
+        const origNew=screens.team.newCount;
+        let lastKey='',lastAt=0,lastVal=0;
+        screens.team.newCount=function newCount(){
+          const s=game.S,mons=s?.mons;
+          if(Array.isArray(mons)&&mons.length>=150){
+            const penLen=s.pension?.mons?.length||0;
+            const lastUid=mons.length?mons[mons.length-1]?.uid:'';
+            const key=mons.length+':'+lastUid+':'+(s.pcVisit||0)+':'+penLen;
+            const now=Date.now();
+            if(key===lastKey&&now-lastAt<1200)return lastVal;
+            lastKey=key;lastAt=now;
+            return lastVal=Reflect.apply(origNew,this,arguments);
+          }
+          return Reflect.apply(origNew,this,arguments);
+        };
+      }
+    }
+    if(screens.pokedex&&typeof screens.pokedex.newCount==='function'){
+      const d=Object.getOwnPropertyDescriptor(screens.pokedex,'newCount');
+      if(!d||d.writable||d.configurable){
+        const origDexNew=screens.pokedex.newCount;
+        let lastKey='',lastAt=0,lastVal=0;
+        screens.pokedex.newCount=function newCount(){
+          const s=game.S;
+          if(s?.dex&&Array.isArray(s.mons)&&s.mons.length>=150){
+            const key=(s.mons.length)+':'+(s.dexVisit||0)+':'+(s.dexLast?.length||0);
+            const now=Date.now();
+            if(key===lastKey&&now-lastAt<1000)return lastVal;
+            lastKey=key;lastAt=now;
+            return lastVal=Reflect.apply(origDexNew,this,arguments);
+          }
+          return Reflect.apply(origDexNew,this,arguments);
+        };
+      }
+    }
+    pcPerfBadgesHooked=true;
+  }catch{}
+}
 function wrapIsMegaFn(orig){
   return function isMega(){
     if(multiMegaOn&&suppressMegaLimit>0)return false;
@@ -1546,7 +1743,7 @@ function wrapMultiMegaMethod(orig){
   };
 }
 function armMultiMegaSeal(){
-  if(multiMegaFormsHooked&&multiMegaGameHooked)return;
+  if(multiMegaFormsHooked&&multiMegaGameHooked&&pcPerfGetMonHooked&&pcPerfSaveHooked&&pcPerfSpritesHooked)return;
   const savedDefineProp=Object.defineProperty;
   if(typeof savedDefineProp!=='function')return;
   let activeSeal=true,timer=0;
@@ -1563,13 +1760,43 @@ function armMultiMegaSeal(){
             multiMegaFormsHooked=true;
             multiMegaWrapped.add(target);
           }
-        }else if(MULTI_MEGA_METHODS.has(prop)&&typeof target.keepOne==='function'&&typeof target.holdsOne==='function'){
+        }else if(prop==='keepSprites'&&typeof target.monSrc==='function'&&typeof target.toast==='function'){
           const orig=desc.get();
           if(typeof orig==='function'){
-            const wrapped=wrapMultiMegaMethod(orig);
+            const wrapped=wrapCappedKeepSprites(orig);
             nextDesc=Object.assign({},desc,{get:()=>wrapped});
-            multiMegaGameHooked=true;
-            multiMegaWrapped.add(target);
+            pcPerfSpritesHooked=true;
+          }
+        }else if(typeof target.keepOne==='function'&&typeof target.holdsOne==='function'){
+          if(MULTI_MEGA_METHODS.has(prop)){
+            const orig=desc.get();
+            if(typeof orig==='function'){
+              const wrapped=wrapMultiMegaMethod(orig);
+              nextDesc=Object.assign({},desc,{get:()=>wrapped});
+              multiMegaGameHooked=true;
+              multiMegaWrapped.add(target);
+            }
+          }else if(prop==='getMon'){
+            const orig=desc.get();
+            if(typeof orig==='function'){
+              const wrapped=wrapFastGetMon(orig,target);
+              nextDesc=Object.assign({},desc,{get:()=>wrapped});
+              pcPerfGetMonHooked=true;
+            }
+          }else if(prop==='teamMons'){
+            const orig=desc.get();
+            if(typeof orig==='function'){
+              const wrapped=wrapFastTeamMons(orig,target);
+              nextDesc=Object.assign({},desc,{get:()=>wrapped});
+              pcPerfTeamMonsHooked=true;
+            }
+          }else if(prop==='save'){
+            const orig=desc.get();
+            if(typeof orig==='function'){
+              const wrapped=wrapOptimizedSave(orig,target);
+              nextDesc=Object.assign({},desc,{get:()=>wrapped});
+              pcPerfSaveHooked=true;
+            }
           }
         }
       }catch{}
@@ -1594,7 +1821,31 @@ function armMultiMegaSeal(){
 }
 function installMultiMegaHooks(t){
   if(!t||typeof t!=='object')return false;
-  const forms=t.FORMS,game=t.Game;
+  installPcBadgeHooks(t);
+  const forms=t.FORMS,game=t.Game,ui=t.UI;
+  // 非封锁环境（开发/本地/测试）兜底挂载大仓库性能钩子
+  if(game){
+    try{
+      if(!pcPerfGetMonHooked&&typeof game.getMon==='function'){
+        const d=Object.getOwnPropertyDescriptor(game,'getMon');
+        if(!d||d.writable||d.configurable){game.getMon=wrapFastGetMon(game.getMon,game);pcPerfGetMonHooked=true;}
+      }
+      if(!pcPerfTeamMonsHooked&&typeof game.teamMons==='function'){
+        const d=Object.getOwnPropertyDescriptor(game,'teamMons');
+        if(!d||d.writable||d.configurable){game.teamMons=wrapFastTeamMons(game.teamMons,game);pcPerfTeamMonsHooked=true;}
+      }
+      if(!pcPerfSaveHooked&&typeof game.save==='function'){
+        const d=Object.getOwnPropertyDescriptor(game,'save');
+        if(!d||d.writable||d.configurable){game.save=wrapOptimizedSave(game.save,game);pcPerfSaveHooked=true;}
+      }
+    }catch{}
+  }
+  if(ui&&!pcPerfSpritesHooked&&typeof ui.keepSprites==='function'){
+    try{
+      const d=Object.getOwnPropertyDescriptor(ui,'keepSprites');
+      if(!d||d.writable||d.configurable){ui.keepSprites=wrapCappedKeepSprites(ui.keepSprites);pcPerfSpritesHooked=true;}
+    }catch{}
+  }
   if(!forms||typeof forms.isMega!=='function'||!game)return false;
   if(multiMegaWrapped.has(t)||(multiMegaFormsHooked&&multiMegaGameHooked)){
     multiMegaWrapped.add(t);
@@ -2077,7 +2328,7 @@ function fieldEncounters(game,request,doc,adventure,res,cfg,zones) {
       }
       const r={s,a,b,w,stats,roaming:true,roamCatch:wantRoamCatch,owner:player(s),chapter:a.chapter,token:epoch,seq:b.wk,
         uid:w.uid,id:w.id,level:w.level,shiny:!!w.shiny,cap:true,thrown:stats.throws,caught:stats.caught,
-        wins:stats.wins,before:Array.isArray(s.mons)?new Set(s.mons.map(m=>String(m?.uid))):null};
+        wins:stats.wins,before:snapshotBeforeMons(s.mons)};
       current=r;
       const shinyTag=w.shiny?' · 闪光已确认':wantRoamShiny?' · 闪光未生效':'';
       if(wantRoamCatch&&!noRoamChance(cfg,b.rate)){
@@ -2093,7 +2344,7 @@ function fieldEncounters(game,request,doc,adventure,res,cfg,zones) {
       if(!request.legend&&!request.legendShiny)return;
       const w=legendTarget(a,b,game,zones),s=game.S;
       if(!w&&b.zone)res.legendNote='未识别可捕捉首领 · '+String(b.kind||'未知')+' · 目标 #'+(b.enemies?.[0]?.id??'?')+' · '+(b.enemies?.length??0)+' 只';
-      if(!w||s.mons?.includes?.(w)||w.hp!=null&&w.hp<=0)return;
+      if(!w||isOwnedMonRef(s,w)||w.hp!=null&&w.hp<=0)return;
       const stats=s.stats||{};
       if(request.legendShiny&&!w.shiny){
         try{
@@ -2104,7 +2355,7 @@ function fieldEncounters(game,request,doc,adventure,res,cfg,zones) {
       const r={s,a,b,w,stats,legend:true,zoneKey:zoneKey(a.zone),zoneSnapshot:{...a.zone,id:a.zone.id??a.zone},tries:s.legTries?.[w.id]??0,owner:player(s),chapter:a.chapter,
         uid:w.uid,id:w.id,level:w.level,wins:stats.wins,seq:b.wk,token:epoch,cap:true,
         home:zones?.get?.(a.zone.id??a.zone)?.region??a.zone.region??null,
-        before:Array.isArray(s.mons)?new Set(s.mons.map(m=>String(m?.uid))):null,thrown:stats.throws,caught:stats.caught,shiny:!!w.shiny};
+        before:snapshotBeforeMons(s.mons),thrown:stats.throws,caught:stats.caught,shiny:!!w.shiny};
       current=r;
       res.legendNote='首领 #'+w.id+(w.shiny?' · 闪光已确认':request.legendShiny?' · 闪光未生效':' · 普通颜色');
       if(request.legend){
@@ -2200,12 +2451,19 @@ function fieldEncounters(game,request,doc,adventure,res,cfg,zones) {
     if(attempted.has(seq))return rejected('该场遭遇已处理过，未重试。');
     attempted.add(seq);
     if(attempted.size>512)attempted.delete(attempted.values().next().value);
-    const before=new Set(team.map(m=>String(m?.uid)));
+    const snap=snapshotBeforeMons(team);
     // 一次投球已由游戏判失败。只调用本机游戏的收纳操作，不改统计或自行拼接成员表。
     let receiver,threw=false;
     try{receiver=game.receive(mon,{home:null,room:true,rise:true});}catch{threw=true;}
-    const verified=Array.isArray(s.mons)&&s.mons.some(m=>same(m)&&idOK(m.uid)&&
-      !before.has(String(m.uid))&&(known(m)||m===receiver?.mon||String(m.uid)===String(receiver?.mon?.uid)));
+    let verified=false;
+    if(Array.isArray(s.mons)&&snap){
+      for(let i=snap.set?0:Math.max(0,snap.len-2);i<s.mons.length;i++){
+        const m=s.mons[i];
+        if(same(m)&&isNewMonSince(snap,m,i)&&(known(m)||m===receiver?.mon||String(m.uid)===String(receiver?.mon?.uid))){
+          verified=true;break;
+        }
+      }
+    }
     if(!verified)return rejected(threw?'本机收纳调用失败，未重试。':'收纳后没有找到新增成员，未计入成功。');
     res.stored++;res.detail='已在仓库核对补收的 '+(shiny?'闪光 ':'')+'#'+id+'。';
   }
@@ -2356,7 +2614,7 @@ function fieldEncounters(game,request,doc,adventure,res,cfg,zones) {
         r.shiny!==!!r.w.shiny||!(r.w.hp>0||r.awaitBall&&r.w.hp===0&&(r.w.wk==null||r.w.wk===r.seq))||r.b.horde||r.b.enemies?.length!==1||
         (r.legend?zoneKey(a.zone)!==r.zoneKey||legendTarget(a,r.b,game,zones)!==r.w:
         a.zone||(r.roaming?roamingTarget(game,cfg,a,r.b):target(r.b))!==r.w)||
-        (Array.isArray(s.mons)&&s.mons.includes(r.w)))return;
+        isOwnedMonRef(s,r.w))return;
     // 仅恢复刚才观察过且尚未结算的同一场战斗。首次访问时已有的遭遇仍不处理。
     current=r;ignore=null;r.token=epoch;
     r.closeThrow=bindThrow(r,game,cfg,validThrow);
@@ -2773,8 +3031,15 @@ function armWild(request,doc,pace=null,existingSheet=null) {
     if (state && (state==='off')!==request.guest) return false;
     const owner=ownerMarks({save:s});
     if(request.a.owner.some((mark,i)=>mark!=null && owner[i]!=null && owner[i]!==mark)) return false;
-    if (Array.isArray(s.mons) && !request.a.ids.some(([u,d])=>
-      s.mons.some(m=>m!=null&&String(m.uid)===u&&String(m.id)===d))) return false;
+    if (Array.isArray(s.mons)) {
+      let matched=false;
+      for(const [u,d] of request.a.ids){
+        const fast=fastGetMonFromS(s,u);
+        if(fast&&String(fast.id)===d){matched=true;break;}
+        if(fast===undefined&&s.mons.some(m=>m!=null&&String(m.uid)===u&&String(m.id)===d)){matched=true;break;}
+      }
+      if(!matched)return false;
+    }
     return true;
   }
   function numberedRoll(...args) {
@@ -2980,7 +3245,9 @@ try {
   stopRunning();
 }
 if(!wild&&!bootError)armWild(null,document,pace);
-window.addEventListener('pagehide',()=>{try{pace.restoreMobileFx();}catch{} try{stopBgKeepalive();}catch{}});
+window.addEventListener('beforeunload',()=>{try{flushPendingGameSave();}catch{}});
+window.addEventListener('pagehide',()=>{try{flushPendingGameSave();}catch{} try{pace.restoreMobileFx();}catch{} try{stopBgKeepalive();}catch{}});
+document.addEventListener('visibilitychange',()=>{if(getRealHidden())try{flushPendingGameSave();}catch{}},true);
 
 const PANEL = `<style>
 :host{all:initial!important;position:fixed!important;top:0!important;left:0!important;width:0!important;height:0!important;overflow:visible!important;z-index:2147483647!important;pointer-events:none!important;display:block!important;color-scheme:dark!important;font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Microsoft Yahei",sans-serif!important;color:#eef4fc!important;--a:#a9f57e;--a2:#5ee6a8;--gold:#ffd873;--cyan:#7be8e2;--coral:#ff6b6b;--dim:#8ea3be;--dim2:#6c819d;--line:#24344b;--p:#132033;--p2:#192940;--b:#0b1322;--well:#09101d}
@@ -3211,7 +3478,7 @@ footer button.primary{flex:1;font-weight:740}
  <section id="card" role="dialog" aria-labelledby="labTitle" aria-modal="true">
   <header>
    <div>
-    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.3</small></h1>
+    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.4</small></h1>
     <p id="status" role="status">正在读取进度…</p>
    </div>
    <button id="close" aria-label="收起原档编辑器" type="button">×</button>
@@ -3847,7 +4114,7 @@ function mount() {
   let initial = null, mode = 'off', pending = null, loading = false, advance = false, shiny = false, catchAll = false, roamShiny = false, roamCatch = false, legend=false, legendShiny=false, ko=false;
   let tapEpoch=0, lastFocus, positioned = false, drag = null, dragged = false;
   const chosen = () => FKEYS.filter(k => boxes.get(k)?.checked);
-  const raw = () => local?.getItem(SAVE);
+  const raw = () => {try{flushPendingGameSave();}catch{} return local?.getItem(SAVE);};
   const readyTeam = v => v.active.length > 0 && v.active.every(k => v.roster.has(k));
   const errors = e => warn(e.message || '操作未完成，请重试。');
   const elem = (tag,txt) => {const n=document.createElement(tag); if (txt!=null) n.textContent=txt; return n;};
@@ -3877,21 +4144,36 @@ function mount() {
       label('count','共 '+initial.roster.size+' 只');
       if(refreshMonPicker){
         resetPicker();
-        fillPicker();
+        if(mode==='one')fillPicker();
       }
       if(activeSec==='mon'||activeSec==='bag')refresh();
     }catch{}
   }
-  let liveUndo=null;
+  let liveUndo=null,anchorCacheKey='',anchorCacheVal=null;
   function liveAnchorFromGame(){
     const s=gameTable?.Game?.S;
     if(!s||!Array.isArray(s.mons)||!s.mons.length)return null;
-    const ids=s.mons.filter(m=>m&&idOK(m.uid)&&idOK(m.id))
-      .map(m=>[String(m.uid),String(m.id)])
-      .sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)
-      .slice(0,6);
-    if(!ids.length)return null;
-    return {owner:ownerMarks({save:s}),ids};
+    const mons=s.mons,len=mons.length;
+    const key=len+':'+(mons[0]?.uid||'')+':'+(mons[len-1]?.uid||'');
+    if(key===anchorCacheKey&&anchorCacheVal)return anchorCacheVal;
+    // 单遍 O(N) 维护字典序最小的 6 项，避免大仓库每次全表 sort + map 分配上万个临时数组。
+    const top=[];
+    for(let i=0;i<len;i++){
+      const m=mons[i];
+      if(!m||!idOK(m.uid)||!idOK(m.id))continue;
+      const u=String(m.uid);
+      if(top.length<6||u<top[top.length-1][0]){
+        const pair=[u,String(m.id)];
+        let j=top.length-1;
+        while(j>=0&&u<top[j][0])j--;
+        top.splice(j+1,0,pair);
+        if(top.length>6)top.pop();
+      }
+    }
+    if(!top.length)return null;
+    anchorCacheKey=key;
+    anchorCacheVal={owner:ownerMarks({save:s}),ids:top};
+    return anchorCacheVal;
   }
   function saveLivePrefs(speedOverride){
     try{
@@ -3969,7 +4251,7 @@ function mount() {
     mark();
   }
   function refreshGameUI(){
-    try{gameTable?.Game?.save?.();}catch{}
+    try{gameTable?.Game?.save?.({force:true});}catch{}
     try{gameTable?.App?.refreshHeader?.();}catch{}
     try{gameTable?.App?.refresh?.();}catch{}
     try{gameTable?.Screens?.adventure?.refreshTeam?.();}catch{}

@@ -1,6 +1,6 @@
 {
   "name": "pokecatch-kit",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "description": "PokéCatch Kit — 跨平台实时辅助工具箱：支持 Chrome 扩展、iPhone 官方 PWA (Surge 在线更新模块)、iOS Scripting 真全屏与 Safari 用户脚本。",
   "private": true,
   "scripts": {
