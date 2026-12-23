@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "PokéCatch Kit · 原档编辑器",
   "short_name": "PokéCatch Kit",
-  "description": "PokéCatch Kit v1.1.5：全端电脑+手机大仓库深度防卡顿（进化/判重 O(N²) 扫描加速、getMon O(1)索引、大存档帧外合并、精灵图解码限流与角标缓存）。",
-  "version": "1.1.5",
+  "description": "PokéCatch Kit v1.1.6：添加精灵新增全部 50 种超级进化/原始回归形态，兼具大仓库防卡顿加速、解除多只 Mega 限制与全模式必闪必捕。",
+  "version": "1.1.6",
   "minimum_chrome_version": "111",
   "host_permissions": ["https://pokecatch-online.app/*"],
   "icons": {

@@ -1,4 +1,4 @@
-// PokéCatch Kit · v1.1.5 (全端电脑+手机大仓库深度防卡顿：根治战斗/滚动/电脑界面的 O(N²) 进化与判重扫描、顶栏交易角标缓存、getMon O(1) 索引、大存档帧外合并与精灵图限流)
+// PokéCatch Kit · v1.1.6 (「添加精灵」支持搜索与添加全部 50 种超级进化/原始回归形态，普通与闪光皆可直加并自动同步 Mega 石与传说云校验)
 (() => {
 'use strict';
 if (window.top !== window || location.origin !== 'https://pokecatch-online.app' ||
@@ -3660,7 +3660,7 @@ footer button.primary{flex:1;font-weight:740}
  <section id="card" role="dialog" aria-labelledby="labTitle" aria-modal="true">
   <header>
    <div>
-    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.5</small></h1>
+    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.6</small></h1>
     <p id="status" role="status">正在读取进度…</p>
    </div>
    <button id="close" aria-label="收起原档编辑器" type="button">×</button>
@@ -3798,10 +3798,10 @@ footer button.primary{flex:1;font-weight:740}
     <div id="sec-mon" class="secPane" hidden>
      <div class="box" id="addMonBox">
       <div class="row"><h2>添加精灵</h2><span class="sub">免刷新直接入库</span></div>
-      <p class="sub">打字输入中文名或图鉴编号查找（如 玛纳菲 / 490 / 小碎钻），可选普通或闪光。</p>
+      <p class="sub">打字输入中文名、编号或「超级 / Mega」查找（如 超级喷火龙 / 原始盖欧卡 / 玛纳菲），可选普通或闪光。</p>
       <div id="addMonSearchWrap">
        <span class="srchIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
-       <input type="text" id="addMonSearch" enterkeyhint="search" aria-label="输入中文名或编号查找精灵" placeholder="打字查找：中文名 / 编号（如 玛纳菲 / 490）" autocomplete="off" spellcheck="false">
+       <input type="text" id="addMonSearch" enterkeyhint="search" aria-label="输入中文名、编号或超级进化查找精灵" placeholder="打字查找：中文名 / 编号 / 超级 / Mega（如 超级喷火龙 / 71501）" autocomplete="off" spellcheck="false">
        <button type="button" id="addMonClear" aria-label="清空搜索" hidden>×</button>
       </div>
       <div id="addMonList" role="listbox" aria-label="搜索结果" hidden></div>
@@ -5614,24 +5614,40 @@ function mount() {
     const zhMap=window.I18N_DATA?.['zh-Hans']?.pokemon||null;
     const langSig=(zhMap?'zh:':'raw:')+(dex[25]?.name||'');
     if(addMonCatalog&&addMonCatalogDex===dex&&addMonCatalogLang===langSig)return addMonCatalog;
-    const formsById=gameTable?.FORMS?.byId||{};
+    const formsById={...(gameTable?.FORMS?.byId||{})};
+    if(Array.isArray(gameTable?.FORMS?.LIST)){
+      for(const f of gameTable.FORMS.LIST)if(f&&f.id!=null)formsById[f.id]=f;
+    }
     const list=[];
     for(const [k,d] of Object.entries(dex)){
       const id=Number(k);
       if(!Number.isInteger(id)||id<=0||!d)continue;
       const form=formsById[id];
-      if(form?.mega||d.mega||id>=70000)continue;
-      const baseId=form?.base||id;
-      const zhName=zhMap?.[id]?.[0]||(baseId!==id?zhMap?.[baseId]?.[0]:'')||'';
-      const sp=monSpecies(id)||zhName||(baseId!==id?monSpecies(baseId):'')||d.name||('#'+id);
-      const suffix=form?.form&&!sp.includes(form.form)?' · '+form.form:'';
+      const isMega=!!(form?.mega||d.mega||gameTable?.FORMS?.isMega?.(id)||id>=70000);
+      const baseId=form?.base||(typeof gameTable?.FORMS?.baseOf==='function'?gameTable.FORMS.baseOf(id):id)||id;
+      const baseZh=zhMap?.[baseId]?.[0]||(baseId!==id?monSpecies(baseId):'')||'';
+      const zhName=zhMap?.[id]?.[0]||baseZh||'';
+      let displayName='';
+      if(isMega){
+        const rootName=baseZh||monSpecies(baseId)||d.name||('#'+baseId);
+        const tag=String(form?.tag||'').toUpperCase();
+        if(tag==='P'||id===73821||id===73831)displayName='原始'+rootName;
+        else if(tag==='MX')displayName='超级'+rootName+' X';
+        else if(tag==='MY')displayName='超级'+rootName+' Y';
+        else displayName='超级'+rootName;
+      }else{
+        const sp=monSpecies(id)||zhName||(baseId!==id?monSpecies(baseId):'')||d.name||('#'+id);
+        const suffix=form?.form&&!sp.includes(form.form)?' · '+form.form:'';
+        displayName=sp+suffix;
+      }
+      const megaKw=isMega?(' 超级 mega 超级进化'+(form?.tag==='P'||id===73821||id===73831?' 原始 原始回归 primo':'')+' '+(form?.tag||'')):'';
       list.push({
-        id,baseId,name:sp+suffix,
-        label:'#'+id+' '+sp+suffix,
-        search:(id+' '+baseId+' '+sp+' '+zhName+' '+(d.name||'')+' '+(d.key||'')+' '+(form?.form||'')+' '+(form?.slug||'')).toLowerCase()
+        id,baseId,isMega,name:displayName,
+        label:(isMega?'[Mega] ':'')+'#'+id+' '+displayName,
+        search:(id+' '+baseId+' '+displayName+' '+baseZh+' '+zhName+' '+(d.name||'')+' '+(d.key||'')+' '+(form?.form||'')+' '+(form?.slug||'')+megaKw).toLowerCase()
       });
     }
-    list.sort((a,b)=>a.baseId-b.baseId||a.id-b.id);
+    list.sort((a,b)=>a.baseId-b.baseId||(a.isMega===b.isMega?a.id-b.id:a.isMega?1:-1));
     addMonCatalog=list;addMonCatalogDex=dex;addMonCatalogLang=langSig;
     return list;
   }
@@ -5695,22 +5711,28 @@ function mount() {
         return aExact-bExact||a.baseId-b.baseId||a.id-b.id;
       }).slice(0,150);
     }else if(regCtx?.dexSet?.size){
-      const cur=all.filter(x=>regCtx.dexSet.has(x.baseId));
-      const rest=all.filter(x=>!regCtx.dexSet.has(x.baseId));
-      matched=[...cur,...rest].slice(0,220);
+      const megas=all.filter(x=>x.isMega);
+      const cur=all.filter(x=>!x.isMega&&regCtx.dexSet.has(x.baseId));
+      const rest=all.filter(x=>!x.isMega&&!regCtx.dexSet.has(x.baseId));
+      matched=[...cur,...megas,...rest].slice(0,260);
     }else{
-      matched=all.slice(0,220);
+      const megas=all.filter(x=>x.isMega);
+      const rest=all.filter(x=>!x.isMega);
+      matched=[...rest.slice(0,200),...megas];
     }
     const nodes=[];
     if(!matched.length){
       nodes.push(elem('option','未找到匹配的宝可梦'));
     }else{
-      let curBox=null,otherBox=null;
+      let curBox=null,megaBox=null,otherBox=null;
       for(const item of matched){
         const o=elem('option',item.label);
         o.value=String(item.id);
-        if(!q&&regCtx?.dexSet?.size){
-          if(regCtx.dexSet.has(item.baseId)){
+        if(!q){
+          if(item.isMega){
+            if(!megaBox){megaBox=document.createElement('optgroup');megaBox.label='超级进化 / 原始回归（支持打字搜「超级」或「Mega」）';nodes.push(megaBox);}
+            megaBox.append(o);
+          }else if(regCtx?.dexSet?.size&&regCtx.dexSet.has(item.baseId)){
             if(!curBox){curBox=document.createElement('optgroup');curBox.label=(regCtx.label||'当前地区')+'图鉴';nodes.push(curBox);}
             curBox.append(o);
           }else{
@@ -5767,10 +5789,28 @@ function mount() {
       if(addMonShiny)mon.shiny=true;
       mon.hp=typeof game.maxHp==='function'?game.maxHp(mon):100;
       mon.where='原档添加';
+      const itemInfo=getAddMonCatalog().find(x=>x.id===id);
+      const isMega=!!(itemInfo?.isMega||game.DEX[id]?.mega||gameTable?.FORMS?.isMega?.(id)||id>=70000);
       const home=typeof game.homeHere==='function'?game.homeHere():undefined;
-      let res=null;
-      if(typeof game.receive==='function'){
+      const ownedList=typeof game.ownedMons==='function'?game.ownedMons():(Array.isArray(s.mons)?s.mons:[]);
+      const alreadyOwned=ownedList.find(m=>m&&m.id===id&&!!m.shiny===!!mon.shiny)||null;
+      let res=null,addedMon=mon;
+      if(isMega&&!alreadyOwned){
+        // 超级进化形态（含未解锁卡洛斯前）确保直接入库并同步图鉴/石盒/传说校验，不被普通重复判定拦截。
+        if(typeof game.receive==='function'){
+          res=game.receive(mon,home?{home}:{});
+          if(res?.dup){
+            res=null;
+            if(Array.isArray(s.mons))s.mons.push(mon);
+            if(typeof game.registerDex==='function')game.registerDex(id,mon.shiny,home,false);
+          }else if(res?.mon){addedMon=res.mon;}
+        }else{
+          if(Array.isArray(s.mons))s.mons.push(mon);
+          if(typeof game.registerDex==='function')game.registerDex(id,mon.shiny,home,false);
+        }
+      }else if(typeof game.receive==='function'){
         res=game.receive(mon,home?{home}:{});
+        if(res?.mon&&!res?.dup)addedMon=res.mon;
       }else{
         s.mons.push(mon);
         if(typeof game.registerDex==='function')game.registerDex(id,mon.shiny,home);
@@ -5780,9 +5820,35 @@ function mount() {
         s.seenShiny[mon.id]=true;
         if(s.dex?.[mon.id])s.dex[mon.id].shiny=1;
       }
+      if(isMega){
+        if(!s.dex?.[id]){
+          if(typeof game.registerDex==='function')game.registerDex(id,mon.shiny,home,false);
+          else{
+            s.dex=obj(s.dex)?s.dex:{};
+            s.dex[id]={caught:1,firstAt:Date.now(),...(mon.shiny?{shiny:1}:{n:1})};
+          }
+        }
+        const megaMod=gameTable?.Mega;
+        const legIds=new Set(
+          (typeof megaMod?.legendMegas==='function'&&Array.isArray(megaMod.legendMegas())&&megaMod.legendMegas().length)
+            ?megaMod.legendMegas():[71501,71502,73801,73811,73821,73831,73841,77191]
+        );
+        const targetMon=res?.dup?alreadyOwned:addedMon;
+        if(legIds.has(id)&&targetMon){
+          syncLegendMegaElite(game,s,id,targetMon,!!mon.shiny);
+        }else if(megaMod?.byMega?.[id]?.key){
+          const gemKey=megaMod.byMega[id].key;
+          const mBox=obj(s.mega)?s.mega:(s.mega={g:{},s:{}});
+          const bucket=mon.shiny?(obj(mBox.s)?mBox.s:(mBox.s={})):(obj(mBox.g)?mBox.g:(mBox.g={}));
+          const pair=Array.isArray(bucket[gemKey])?bucket[gemKey]:[0,0];
+          bucket[gemKey]=[Math.max(0,Math.floor(+pair[0]||0)),Math.max(1,Math.floor(+pair[1]||0))];
+        }
+        try{gameTable?.Screens?.gems?.render?.();}catch{}
+      }
       refreshGameUI();
+      if(isMega)try{gameTable?.Cloud?.rush?.();}catch{}
       syncInitialAfterLiveMutation(true);
-      const spName=monSpecies(id)||game.DEX[id]?.name||('#'+id);
+      const spName=itemInfo?.name||monSpecies(id)||game.DEX[id]?.name||('#'+id);
       const tag=mon.shiny?'★ 闪光 ':'普通 ';
       if(res?.dup){
         addMonNote('当前仓库已拥有'+tag+'「'+spName+' (#'+id+')」，游戏已按规则自动转化为糖果并更新图鉴。');
