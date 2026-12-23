@@ -1,4 +1,4 @@
-// PokéCatch Kit · v1.1.2 (修复正式服 a.__seal()/_u() 锁定模块导致多只 Mega 限制未生效问题，启动窗精准劫持 FORMS.isMega 与 Game 队伍方法并立即还原)
+// PokéCatch Kit · v1.1.3 (修复切换设备云同步登录时原始盖欧卡 73821 普通/异色超级石被游戏内置 fix1512 校验清理的问题，同步补齐 8 只传说超级进化 elite.mc/cx 捕获记录)
 (() => {
 'use strict';
 if (window.top !== window || location.origin !== 'https://pokecatch-online.app' ||
@@ -3199,7 +3199,7 @@ footer button.primary{flex:1;font-weight:740}
  <section id="card" role="dialog" aria-labelledby="labTitle" aria-modal="true">
   <header>
    <div>
-    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.2</small></h1>
+    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.3</small></h1>
     <p id="status" role="status">正在读取进度…</p>
    </div>
    <button id="close" aria-label="收起原档编辑器" type="button">×</button>
@@ -5595,10 +5595,39 @@ function mount() {
     for(const k of EVO_ITEMS){if((s.items[k]||0)<10){s.items[k]=10;added++;}}
     return added;
   }
+  // 同步写入官方传说 Mega 团体战捕获记录 (s.elite[id].mc / .cx 与 fix1512 标记)，
+  // 防止切换设备云同步登录或刷新时被游戏 Game.load() 内置的 73821（原始盖欧卡）校验清理掉普通与异色超级石。
+  function syncLegendMegaElite(game,s,id,mon,isShiny){
+    if(!s||!mon||!mon.uid)return false;
+    const now=typeof game?.time==='function'?game.time():Date.now();
+    if(!obj(s.elite))s.elite={};
+    const rec=obj(s.elite[id])?s.elite[id]:(s.elite[id]={});
+    if(!obj(rec.r))rec.r={t:0,ats:{}};
+    let changed=false;
+    if(id===73821){
+      if(s.fix1512!==1){s.fix1512=1;changed=true;}
+      if(s.fix1512r!==1){s.fix1512r=1;changed=true;}
+      if(s.fix1512c!==1){s.fix1512c=1;changed=true;}
+      if(obj(rec.got)&&rec.got[1]==='capture'){delete rec.got[1];changed=true;}
+    }
+    if(!isShiny){
+      if(!obj(rec.mc))rec.mc={};
+      if(!rec.mc.caught){rec.mc.caught=now;changed=true;}
+      if(!(rec.mc.tries>=1)){rec.mc.tries=1;changed=true;}
+      if(rec.mc.uid!==mon.uid){rec.mc.uid=mon.uid;changed=true;}
+    }else{
+      if(!obj(rec.cx))rec.cx={};
+      if(!rec.cx.won){rec.cx.won=now;changed=true;}
+      if(!rec.cx.caught){rec.cx.caught=now;changed=true;}
+      if(!(rec.cx.tries>=1)){rec.cx.tries=1;changed=true;}
+      if(rec.cx.uid!==mon.uid){rec.cx.uid=mon.uid;changed=true;}
+    }
+    return changed;
+  }
   function execGrantMega(game,s){
     const mega=gameTable?.Mega;
     if(!mega||!Array.isArray(mega.GEMS)||typeof mega.give!=='function')return null;
-    let normal=0,shiny=0,legNormal=0,legShiny=0;
+    let normal=0,shiny=0,legNormal=0,legShiny=0,eliteSynced=0;
     for(const gem of mega.GEMS){
       if(!gem?.key)continue;
       if(!(typeof mega.found==='function'&&mega.found(gem.key,false))){
@@ -5617,11 +5646,11 @@ function mount() {
         if(!Number.isInteger(id)||(game.DEX&&!game.DEX[id]))continue;
         for(const isShiny of [false,true]){
           const ownedList=typeof game.ownedMons==='function'?game.ownedMons():(Array.isArray(s.mons)?s.mons:[]);
-          const hasMon=ownedList.some(m=>m&&m.id===id&&!!m.shiny===isShiny);
+          let mon=ownedList.find(m=>m&&m.id===id&&!!m.shiny===isShiny)||null;
           const hasDex=isShiny?!!s.dex?.[id]?.shiny:(typeof mega.caught==='function'?!!mega.caught(id):!!s.dex?.[id]);
-          if(hasMon&&hasDex)continue;
-          if(!hasMon){
-            const mon=typeof game.makeMon==='function'
+          const added=!mon||!hasDex;
+          if(!mon){
+            mon=typeof game.makeMon==='function'
               ?game.makeMon(id,100,{shiny:isShiny})
               :{uid:Math.random().toString(36).slice(2,8),id,level:100,xp:0,caughtAt:Date.now(),shiny:isShiny};
             if(isShiny)mon.shiny=true;
@@ -5645,12 +5674,13 @@ function mount() {
             s.seenShiny[id]=true;
             if(s.dex?.[id])s.dex[id].shiny=1;
           }
-          if(isShiny)legShiny++;else legNormal++;
+          if(mon&&syncLegendMegaElite(game,s,id,mon,isShiny))eliteSynced++;
+          if(added){if(isShiny)legShiny++;else legNormal++;}
         }
       }
     }
     try{gameTable?.Screens?.gems?.render?.();}catch{}
-    return {normal,shiny,legNormal,legShiny,total:normal+shiny+legNormal+legShiny};
+    return {normal,shiny,legNormal,legShiny,eliteSynced,total:normal+shiny+legNormal+legShiny+eliteSynced};
   }
   bind('runUnlockPack',()=>{
     if(!canLive())return envNote('请先进入游戏主界面后再执行。');
@@ -5689,11 +5719,13 @@ function mount() {
           if(r.normal)parts.push('普通石 '+r.normal+' 颗');
           if(r.shiny)parts.push('异色石 '+r.shiny+' 颗');
           if(r.legNormal||r.legShiny)parts.push('传说超级进化 '+(r.legNormal+r.legShiny)+' 只');
+          if(r.eliteSynced&&!(r.normal||r.shiny||r.legNormal||r.legShiny))parts.push('修复云同步防清校验 '+r.eliteSynced+' 项');
           reports.push('补齐 '+parts.join('、'));
         }
         if(r)shortTags.push('全Mega石');
       }
       refreshGameUI();
+      if(mem.pack.mega)try{gameTable?.Cloud?.rush?.();}catch{}
       syncInitialAfterLiveMutation(!!mem.pack.mega);
       if(shortTags.length)recordMem('world','执行：'+shortTags.join(' + '));
       envNote('已实时生效：'+reports.join('；')+'。');
