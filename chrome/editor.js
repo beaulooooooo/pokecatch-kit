@@ -1,4 +1,4 @@
-// PokéCatch Kit · v1.1.6 (「添加精灵」支持搜索与添加全部 50 种超级进化/原始回归形态，普通与闪光皆可直加并自动同步 Mega 石与传说云校验)
+// PokéCatch Kit · v1.1.7 (「添加精灵」全面支持中文显示与分别添加全部特殊形态：南瓜精/南瓜怪人四尺寸、花蓓蓓五色花、四季鹿四季、彩粉蝶花纹、多丽米亚造型、洛托姆、未知图腾及全部 50 种 Mega)
 (() => {
 'use strict';
 if (window.top !== window || location.origin !== 'https://pokecatch-online.app' ||
@@ -3660,7 +3660,7 @@ footer button.primary{flex:1;font-weight:740}
  <section id="card" role="dialog" aria-labelledby="labTitle" aria-modal="true">
   <header>
    <div>
-    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.6</small></h1>
+    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.7</small></h1>
     <p id="status" role="status">正在读取进度…</p>
    </div>
    <button id="close" aria-label="收起原档编辑器" type="button">×</button>
@@ -3798,10 +3798,10 @@ footer button.primary{flex:1;font-weight:740}
     <div id="sec-mon" class="secPane" hidden>
      <div class="box" id="addMonBox">
       <div class="row"><h2>添加精灵</h2><span class="sub">免刷新直接入库</span></div>
-      <p class="sub">打字输入中文名、编号或「超级 / Mega」查找（如 超级喷火龙 / 原始盖欧卡 / 玛纳菲），可选普通或闪光。</p>
+      <p class="sub">支持搜索普通、闪光、超级进化及全特殊形态（如 南瓜精 小尺寸/特大尺寸、超级喷火龙、黄花花蓓蓓）。</p>
       <div id="addMonSearchWrap">
        <span class="srchIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
-       <input type="text" id="addMonSearch" enterkeyhint="search" aria-label="输入中文名、编号或超级进化查找精灵" placeholder="打字查找：中文名 / 编号 / 超级 / Mega（如 超级喷火龙 / 71501）" autocomplete="off" spellcheck="false">
+       <input type="text" id="addMonSearch" enterkeyhint="search" aria-label="输入中文名、形态或编号查找精灵" placeholder="打字查找：中文名 / 形态 / 超级 / 编号（如 南瓜精 / 小尺寸 / 超级喷火龙）" autocomplete="off" spellcheck="false">
        <button type="button" id="addMonClear" aria-label="清空搜索" hidden>×</button>
       </div>
       <div id="addMonList" role="listbox" aria-label="搜索结果" hidden></div>
@@ -5608,6 +5608,29 @@ function mount() {
   const addMonList=el('addMonList'),addMonClear=el('addMonClear');
   const addMonShinyBtns=[...root.querySelectorAll('#addMonShinySeg button')];
   function addMonNote(msg){label('addMonNote',msg);show('addMonNote',!!msg);}
+  const BASE_FORM_LABELS=Object.freeze({
+    201:'A',351:'普通形态',412:'草木蓑衣',413:'草木蓑衣',422:'西海',423:'西海',479:'普通形态',
+    521:'雄性',585:'春季',586:'春季',592:'雄性',593:'雄性',666:'基础花纹',668:'雄性',
+    669:'红花',670:'红花',671:'红花',676:'野生造型',678:'雄性',710:'普通尺寸',711:'普通尺寸'
+  });
+  const EXTRA_FORM_ZH=Object.freeze({
+    'Taille Mini':'小尺寸','Taille Maxi':'大尺寸','Taille Ultra':'特大尺寸',
+    'Fleur Jaune':'黄花','Fleur Orange':'橙花','Fleur Bleue':'蓝花','Fleur Blanche':'白花',
+    'Forme Été':'夏季','Forme Automne':'秋季','Forme Hiver':'冬季',
+    'Cape Sable':'砂土蓑衣','Cape Déchet':'垃圾蓑衣','Mer Orient':'东海',
+    'Femelle':'雌性','Forme Chaleur':'加热形态','Forme Lavage':'清洗形态','Forme Froid':'结冰形态','Forme Hélice':'旋转形态','Forme Tonte':'切割形态'
+  });
+  function translateFormLabel(raw){
+    if(!raw)return '';
+    const s=String(raw);
+    try{
+      const t=gameTable?._t?.(s);
+      if(t&&t!==s)return t;
+    }catch{}
+    const uiZh=window.I18N_DATA?.['zh-Hans']?.ui?.[s];
+    if(uiZh)return uiZh;
+    return EXTRA_FORM_ZH[s]||s;
+  }
   function getAddMonCatalog(){
     const dex=gameTable?.Game?.DEX;
     if(!dex||typeof dex!=='object')return [];
@@ -5623,11 +5646,12 @@ function mount() {
       const id=Number(k);
       if(!Number.isInteger(id)||id<=0||!d)continue;
       const form=formsById[id];
-      const isMega=!!(form?.mega||d.mega||gameTable?.FORMS?.isMega?.(id)||id>=70000);
-      const baseId=form?.base||(typeof gameTable?.FORMS?.baseOf==='function'?gameTable.FORMS.baseOf(id):id)||id;
+      const isMega=!!(form?.mega||d.mega||gameTable?.FORMS?.isMega?.(id));
+      const isForm=!!(form||gameTable?.FORMS?.isForm?.(id)||id>=10000);
+      const baseId=form?.base||d.num||(typeof gameTable?.FORMS?.baseOf==='function'?gameTable.FORMS.baseOf(id):id)||id;
       const baseZh=zhMap?.[baseId]?.[0]||(baseId!==id?monSpecies(baseId):'')||'';
       const zhName=zhMap?.[id]?.[0]||baseZh||'';
-      let displayName='';
+      let displayName='',extraKw='';
       if(isMega){
         const rootName=baseZh||monSpecies(baseId)||d.name||('#'+baseId);
         const tag=String(form?.tag||'').toUpperCase();
@@ -5637,14 +5661,18 @@ function mount() {
         else displayName='超级'+rootName;
       }else{
         const sp=monSpecies(id)||zhName||(baseId!==id?monSpecies(baseId):'')||d.name||('#'+id);
-        const suffix=form?.form&&!sp.includes(form.form)?' · '+form.form:'';
+        const rawForm=form?.form||d.form||'';
+        const formZh=rawForm?translateFormLabel(rawForm):(BASE_FORM_LABELS[id]||'');
+        const suffix=formZh&&!sp.includes(formZh)?' · '+formZh:'';
         displayName=sp+suffix;
+        if(id===710||id===711)extraKw=' 中尺寸 中等尺寸 默认尺寸';
+        if(formZh)extraKw+=' '+formZh;
       }
       const megaKw=isMega?(' 超级 mega 超级进化'+(form?.tag==='P'||id===73821||id===73831?' 原始 原始回归 primo':'')+' '+(form?.tag||'')):'';
       list.push({
-        id,baseId,isMega,name:displayName,
+        id,baseId,isMega,isForm,name:displayName,
         label:(isMega?'[Mega] ':'')+'#'+id+' '+displayName,
-        search:(id+' '+baseId+' '+displayName+' '+baseZh+' '+zhName+' '+(d.name||'')+' '+(d.key||'')+' '+(form?.form||'')+' '+(form?.slug||'')+megaKw).toLowerCase()
+        search:(id+' '+baseId+' '+displayName+' '+baseZh+' '+zhName+' '+(d.name||'')+' '+(d.key||'')+' '+(form?.form||d.form||'')+' '+(form?.slug||'')+extraKw+megaKw).toLowerCase()
       });
     }
     list.sort((a,b)=>a.baseId-b.baseId||(a.isMega===b.isMega?a.id-b.id:a.isMega?1:-1));
@@ -5790,13 +5818,14 @@ function mount() {
       mon.hp=typeof game.maxHp==='function'?game.maxHp(mon):100;
       mon.where='原档添加';
       const itemInfo=getAddMonCatalog().find(x=>x.id===id);
-      const isMega=!!(itemInfo?.isMega||game.DEX[id]?.mega||gameTable?.FORMS?.isMega?.(id)||id>=70000);
+      const isMega=!!(itemInfo?.isMega||game.DEX[id]?.mega||gameTable?.FORMS?.isMega?.(id));
+      const isForm=!!(itemInfo?.isForm||gameTable?.FORMS?.isForm?.(id)||id>=10000);
       const home=typeof game.homeHere==='function'?game.homeHere():undefined;
       const ownedList=typeof game.ownedMons==='function'?game.ownedMons():(Array.isArray(s.mons)?s.mons:[]);
       const alreadyOwned=ownedList.find(m=>m&&m.id===id&&!!m.shiny===!!mon.shiny)||null;
       let res=null,addedMon=mon;
-      if(isMega&&!alreadyOwned){
-        // 超级进化形态（含未解锁卡洛斯前）确保直接入库并同步图鉴/石盒/传说校验，不被普通重复判定拦截。
+      if((isMega||isForm)&&!alreadyOwned){
+        // 超级进化与特殊形态（如南瓜精四尺寸、花蓓蓓五色花、四季鹿、彩粉蝶、洛托姆等）确保直接入库并录入图鉴，不被重复/未开区判定拦截。
         if(typeof game.receive==='function'){
           res=game.receive(mon,home?{home}:{});
           if(res?.dup){
