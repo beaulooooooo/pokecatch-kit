@@ -1,12 +1,12 @@
 #!name=PokéCatch Kit
-#!desc=PokéCatch Kit v1.1.8：官方 PWA 免刷新实时辅助（×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、横屏全视野布局与输入防放大）。
+#!desc=PokéCatch Kit v1.1.9：官方 PWA 免刷新实时辅助（×5/×8/×10 稳定倍速、异色团体战 100% 必捕、徘徊必闪必捕、收集解锁整合包、横屏全视野布局与输入防放大）。
 
 [Header Rewrite]
 ^https://pokecatch-online\.app/boot\.js header-del If-None-Match
 ^https://pokecatch-online\.app/boot\.js header-del If-Modified-Since
 
 [Script]
-PokeCatchInject = type=http-response,pattern=^https://pokecatch-online\.app/boot\.js,requires-body=1,max-size=1048576,timeout=10,script-path=https://raw.githubusercontent.com/beaulooooooo/pokecatch-kit/main/pokecatch_surge_inject.js?v=1.1.8-1798287191
+PokeCatchInject = type=http-response,pattern=^https://pokecatch-online\.app/boot\.js,requires-body=1,max-size=1048576,timeout=10,script-path=https://raw.githubusercontent.com/beaulooooooo/pokecatch-kit/main/pokecatch_surge_inject.js?v=1.1.9-1798287547
 
 [MITM]
 hostname = %APPEND% pokecatch-online.app

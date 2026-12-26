@@ -1,4 +1,4 @@
-// PokéCatch Kit · v1.1.8 (「传说副本 / 世界首领必闪」现已支持世界首领如阿尔宙斯必出闪光，支持入战前与战斗中实时生效)
+// PokéCatch Kit · v1.1.9 (世界首领全面支持必闪 + 100% 一球必捕：启动期挂载 CONFIG.WORLDBOSS.CATCH 实时开关，原生走游戏捕获与 WorldBoss.markCaught 流程)
 (() => {
 'use strict';
 if (window.top !== window || location.origin !== 'https://pokecatch-online.app' ||
@@ -50,6 +50,7 @@ const MEMORY_KEY = 'pc.editor.mem.20';
 const PREFS_KEY = 'pc.editor.prefs.21';
 let bgRun = false, bgDetachedActive = false;
 let raidCatchOn = false, savedRaidCatch = null, savedRaidPity = null;
+let wbCatchPaused = false;
 let multiMegaOn = false, suppressMegaLimit = 0;
 const multiMegaWrapped = new WeakSet();
 let landscapeFixOn = true;
@@ -1547,6 +1548,40 @@ function applyRaidCatch(on,persist=true){
   }
   return true;
 }
+// 世界首领 100% 必捕：通过启动期预挂 CONFIG.WORLDBOSS.CATCH 动态 getter（冻结后仍可实时切换），
+// 让游戏原生 ye() 投球直接以 100% 概率一球捕获并正常触发 LegendZones.record / WorldBoss.markCaught。
+const wbRates=new WeakMap();
+function watchWbChance(table){
+  if(!table||typeof table!=='object')return null;
+  if(wbRates.has(table))return wbRates.get(table);
+  const dCatch=Object.getOwnPropertyDescriptor(table,'CATCH');
+  if(!dCatch?.configurable||!dCatch.writable||!Number.isFinite(dCatch.value)||dCatch.value<=0||dCatch.value>=1)return null;
+  const state={rawCatch:dCatch.value};
+  try{
+    Object.defineProperty(table,'CATCH',{
+      enumerable:dCatch.enumerable,configurable:true,
+      get(){return (opts?.legend&&!wbCatchPaused)?1:state.rawCatch;},
+      set(n){state.rawCatch=n;}
+    });
+    wbRates.set(table,state);
+    return state;
+  }catch{return null;}
+}
+function prepareWbChance(c){
+  if(!obj(c))return;
+  if(own(c,'CATCH')&&own(c,'SHIELD_DAYS')&&own(c,'CAPTURE_H')){watchWbChance(c);return;}
+  if(!own(c,'WORLDBOSS')||!own(c,'CAPTURE_MAX'))return;
+  const d=Object.getOwnPropertyDescriptor(c,'WORLDBOSS'),v=d?.value;
+  if(!obj(v)||!Number.isFinite(v.CATCH))return;
+  if(!Object.isFrozen(v)){watchWbChance(v);return;}
+  if(!d?.configurable||!d.writable||wbRates.has(v))return;
+  const clone=Object.create(Object.getPrototypeOf(v));
+  const fields=Object.getOwnPropertyDescriptors(v);
+  if(!fields.CATCH||!('value' in fields.CATCH))return;
+  fields.CATCH={...fields.CATCH,configurable:true,writable:true};
+  Object.defineProperties(clone,fields);
+  if(watchWbChance(clone))Object.defineProperty(c,'WORLDBOSS',{...d,value:Object.freeze(clone)});
+}
 // 解除「每队仅限 1 只超级进化」限制 + 大仓库性能优化引擎：
 // 1) 多只 Mega：仅在队伍判重/载入检查的同步窗口内临时屏蔽 isMega 合并，不影响战斗图标/动画/图鉴。
 // 2) 大仓库防卡顿：Game.getMon/teamMons O(1) 索引、大存档 Game.save 帧外合并（切后台/退出/手动操作立即同步落盘）、
@@ -2080,6 +2115,7 @@ function prepareCatchInputs(c){
   try{
     prepareRoamChance(c);
     prepareRaidChance(c);
+    prepareWbChance(c);
     if(!c||typeof c!=='object'||!own(c,'CAPTURE_MAX')||!own(c,'CAPTURE_BONUS')||
       !own(c,'ACTION_MS')||!own(c,'SPEEDS')||catchInputs.has(c))return;
     const fields=['CAPTURE_MAX','CAPTURE_BONUS'],ds=fields.map(k=>Object.getOwnPropertyDescriptor(c,k));
@@ -2529,8 +2565,7 @@ function fieldEncounters(game,request,doc,adventure,res,cfg,zones) {
     if(a.zone){
       if(!request.legend&&!request.legendShiny)return;
       const isWb=isWorldBossBattle(a,b,zones);
-      if(isWb&&!request.legendShiny)return;
-      const w=legendTarget(a,b,game,zones,!!request.legendShiny),s=game.S;
+      const w=legendTarget(a,b,game,zones,true),s=game.S;
       if(!w&&b.zone)res.legendNote='未识别可捕捉首领 · '+String(b.kind||'未知')+' · 目标 #'+(b.enemies?.[0]?.id??'?')+' · '+(b.enemies?.length??0)+' 只';
       if(!w||isOwnedMonRef(s,w)||w.hp!=null&&w.hp<=0)return;
       const stats=s.stats||{};
@@ -2541,7 +2576,9 @@ function fieldEncounters(game,request,doc,adventure,res,cfg,zones) {
         }catch{}
       }
       if(isWb){
-        res.legendNote='世界首领 #'+w.id+(w.shiny?' · 闪光已确认':' · 闪光未生效');
+        const shTag=w.shiny?' · 闪光已确认':request.legendShiny?' · 闪光未生效':'';
+        const capTag=request.legend?(wbRates.has(cfg?.WORLDBOSS)||cfg?.WORLDBOSS?.CATCH===1?' · 必捕 100% 已生效':' · 需刷新生效必捕'):'';
+        res.legendNote='世界首领 #'+w.id+shTag+capTag;
         return;
       }
       const r={s,a,b,w,stats,legend:true,zoneKey:zoneKey(a.zone),zoneSnapshot:{...a.zone,id:a.zone.id??a.zone},tries:s.legTries?.[w.id]??0,owner:player(s),chapter:a.chapter,
@@ -3362,6 +3399,7 @@ let local=null,session=null,receipt=null,bootError='',stock=null,wild=null;
 let opts=emptyOptions(),resumeFive=null,liveAdvance=false,resetEnvHook=null;
 const pace=adventurePace(document);
 function stopRunning() {
+  wbCatchPaused=false;
   opts=emptyOptions();liveAdvance=false;setBgRun(false);applyRaidCatch(false);applyMultiMega(false);
   resumeFive=null;pace.stop();stock?.stop();wild?.stop();
   try{resetEnvHook?.();}catch{}
@@ -3674,7 +3712,7 @@ footer button.primary{flex:1;font-weight:740}
  <section id="card" role="dialog" aria-labelledby="labTitle" aria-modal="true">
   <header>
    <div>
-    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.8</small></h1>
+    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.9</small></h1>
     <p id="status" role="status">正在读取进度…</p>
    </div>
    <button id="close" aria-label="收起原档编辑器" type="button">×</button>
@@ -3797,8 +3835,8 @@ footer button.primary{flex:1;font-weight:740}
        <button id="legendShiny" role="switch" aria-label="传说副本与世界首领必闪" aria-checked="false">已关闭</button>
       </div>
       <div class="row option">
-       <div><b>传说副本必捕 100%</b><p class="sub">传说首领 100% 捕获（投球失败后自动补收）</p></div>
-       <button id="legend" role="switch" aria-label="传说副本必捕" aria-checked="false">已关闭</button>
+       <div><b>传说副本 / 世界首领必捕 100%</b><p class="sub">传说首领与世界首领（如阿尔宙斯）100% 一球必捕</p></div>
+       <button id="legend" role="switch" aria-label="传说副本与世界首领必捕" aria-checked="false">已关闭</button>
       </div>
       <p id="legendHits" class="sub" role="status" hidden></p>
       <div class="row option">
@@ -4423,7 +4461,7 @@ function mount() {
     }
     ensurePulse();
   }
-  const SWITCH_NAMES=Object.freeze({ko:'一击必杀',shiny:'普通野外必闪',catchAll:'普通野外必捕',roamShiny:'徘徊精灵必闪',roamCatch:'徘徊精灵必捕 100%',legend:'传说副本必捕',legendShiny:'传说/世界首领必闪'});
+  const SWITCH_NAMES=Object.freeze({ko:'一击必杀',shiny:'普通野外必闪',catchAll:'普通野外必捕',roamShiny:'徘徊精灵必闪',roamCatch:'徘徊精灵必捕 100%',legend:'传说/世界首领必捕',legendShiny:'传说/世界首领必闪'});
   function toggleLiveSwitch(key){
     let stateOn=false;
     if(key==='ko'){ko=!ko;stateOn=ko;}
@@ -6349,7 +6387,7 @@ function mount() {
   function togglePause(){
     if(loading||pending)return;
     if(!manual){
-      note='';manual=true;
+      note='';manual=true;wbCatchPaused=true;
       if(pace.waiting())pace.stop();
       suspendGame();
       stock?.pause?.();
@@ -6357,7 +6395,7 @@ function mount() {
       if(cover.hidden)mark();else close();
       return;
     }
-    manual=false;
+    manual=false;wbCatchPaused=false;
     const state=document.getElementById('save-btn')?.getAttribute('data-state');
     if(opts.a&&state&&!sameAccountGuestSync(state)){changed();return;}
     stock?.resume?.();

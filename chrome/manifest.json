@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "PokéCatch Kit · 原档编辑器",
   "short_name": "PokéCatch Kit",
-  "description": "PokéCatch Kit v1.1.8：传说副本与世界首领（阿尔宙斯等）必闪，支持全 50 种 Mega 与特殊形态直加、大仓库加速及多只 Mega。",
-  "version": "1.1.8",
+  "description": "PokéCatch Kit v1.1.9：世界首领（阿尔宙斯等）与传说副本均支持必闪 + 100% 一球必捕，兼具全 50 种 Mega 与特殊形态直加、大仓库加速。",
+  "version": "1.1.9",
   "minimum_chrome_version": "111",
   "host_permissions": ["https://pokecatch-online.app/*"],
   "icons": {
