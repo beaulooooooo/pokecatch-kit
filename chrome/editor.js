@@ -1,4 +1,4 @@
-// PokéCatch Kit · v1.1.7 (「添加精灵」全面支持中文显示与分别添加全部特殊形态：南瓜精/南瓜怪人四尺寸、花蓓蓓五色花、四季鹿四季、彩粉蝶花纹、多丽米亚造型、洛托姆、未知图腾及全部 50 种 Mega)
+// PokéCatch Kit · v1.1.8 (「传说副本 / 世界首领必闪」现已支持世界首领如阿尔宙斯必出闪光，支持入战前与战斗中实时生效)
 (() => {
 'use strict';
 if (window.top !== window || location.origin !== 'https://pokecatch-online.app' ||
@@ -1283,19 +1283,23 @@ function zoneKey(z){
   const id=z&&typeof z==='object'?z.id:z;
   return idOK(id)?String(id):null;
 }
-function legendTarget(a,b,game,zones) {
+function isWorldBossBattle(a,b,zones){
+  const z=a?.zone;
+  return !!(z?.wb||b?.wb||(z&&zones?.get?.(z.id??z)?.wb));
+}
+function legendTarget(a,b,game,zones,allowWb=false) {
   const z=a?.zone,key=zoneKey(z);
   if(!z||key==null||!b?.zone||(b.zone!==true&&zoneKey(b.zone)!==key)||
     !['wild','static'].includes(b.kind)||!Array.isArray(b.enemies)||b.enemies.length!==1||
     b.horde||b.event||b.raid||b.megaRaid||b.roam||b.roamer||b.nocatch||b.trainer||
-    b.rate===0||z.mcap||z.wb||b.wb||b.spirit||b.veiled)return null;
+    b.rate===0||z.mcap||(!allowWb&&(z.wb||b.wb))||b.spirit||b.veiled)return null;
   const w=b.enemies[0];
   if(!w||!idOK(w.id)||w.spirit||w.veiled||w.nocatch||w.raid||w.roam)return null;
   const d=game.DEX?.[w.id];
   if(z.foe!=null&&String(z.foe)!==String(w.id))return null;
   if(!d?.legendary&&!d?.mythical&&(!idOK(z.foe)||d?.legendary===false))return null;
   if(b.zone===true&&(!idOK(z.foe)||(!d?.legendary&&!d?.mythical)))return null;
-  if(zones?.get?.(z.id??z)?.wb)return null;
+  if(!allowWb&&zones?.get?.(z.id??z)?.wb)return null;
   return w;
 }
 function legendMember(r,m){
@@ -2524,7 +2528,9 @@ function fieldEncounters(game,request,doc,adventure,res,cfg,zones) {
     }
     if(a.zone){
       if(!request.legend&&!request.legendShiny)return;
-      const w=legendTarget(a,b,game,zones),s=game.S;
+      const isWb=isWorldBossBattle(a,b,zones);
+      if(isWb&&!request.legendShiny)return;
+      const w=legendTarget(a,b,game,zones,!!request.legendShiny),s=game.S;
       if(!w&&b.zone)res.legendNote='未识别可捕捉首领 · '+String(b.kind||'未知')+' · 目标 #'+(b.enemies?.[0]?.id??'?')+' · '+(b.enemies?.length??0)+' 只';
       if(!w||isOwnedMonRef(s,w)||w.hp!=null&&w.hp<=0)return;
       const stats=s.stats||{};
@@ -2533,6 +2539,10 @@ function fieldEncounters(game,request,doc,adventure,res,cfg,zones) {
           if(w.shiny==null||w.shiny===0||w.shiny===false)w.shiny=w.shiny===0?1:true;
           if(w.shiny&&s.seenShiny)s.seenShiny[w.id]=true;
         }catch{}
+      }
+      if(isWb){
+        res.legendNote='世界首领 #'+w.id+(w.shiny?' · 闪光已确认':' · 闪光未生效');
+        return;
       }
       const r={s,a,b,w,stats,legend:true,zoneKey:zoneKey(a.zone),zoneSnapshot:{...a.zone,id:a.zone.id??a.zone},tries:s.legTries?.[w.id]??0,owner:player(s),chapter:a.chapter,
         uid:w.uid,id:w.id,level:w.level,wins:stats.wins,seq:b.wk,token:epoch,cap:true,
@@ -2828,6 +2838,10 @@ function fieldEncounters(game,request,doc,adventure,res,cfg,zones) {
       }
       // 设置刷新时游戏可能恢复一场进行中的单只战斗，仅接手尚未投球的活目标。
       if(first&&!current&&!paused&&wantRoam&&roamMarked(ignore)&&ignore.enemies?.[0]?.hp>0){
+        ignore=null;begin(a,a.battle,mode,true);
+      }
+      if(first&&!current&&!paused&&request.legendShiny&&a.zone&&ignore&&ignore.enemies?.length===1&&ignore.enemies[0]?.hp>0&&
+          legendTarget(a,ignore,game,zones,true)){
         ignore=null;begin(a,a.battle,mode,true);
       }
       if(first&&!current&&!paused&&(request.catchAll||request.shiny)&&(!request.catchAll||captureOn(a))&&!a.zone&&ordinary(ignore)&&
@@ -3660,7 +3674,7 @@ footer button.primary{flex:1;font-weight:740}
  <section id="card" role="dialog" aria-labelledby="labTitle" aria-modal="true">
   <header>
    <div>
-    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.7</small></h1>
+    <h1 id="labTitle"><span class="brandIc" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg></span>原档编辑器 <small>1.1.8</small></h1>
     <p id="status" role="status">正在读取进度…</p>
    </div>
    <button id="close" aria-label="收起原档编辑器" type="button">×</button>
@@ -3777,10 +3791,10 @@ footer button.primary{flex:1;font-weight:740}
        <button id="roamCatch" role="switch" aria-label="徘徊精灵必捕" aria-checked="false">已关闭</button>
       </div>
       <p class="sub" id="roamHits" role="status" hidden>未开启</p>
-      <div class="subGroup">传说副本 &amp; 异色团体战</div>
+      <div class="subGroup">传说副本 · 世界首领 &amp; 异色团体战</div>
       <div class="row option">
-       <div><b>传说副本首领必闪</b><p class="sub">副本中可捕捉的传说首领必出闪光</p></div>
-       <button id="legendShiny" role="switch" aria-label="传说副本必闪" aria-checked="false">已关闭</button>
+       <div><b>传说副本 / 世界首领必闪</b><p class="sub">传说副本首领与世界首领（如阿尔宙斯）必出闪光</p></div>
+       <button id="legendShiny" role="switch" aria-label="传说副本与世界首领必闪" aria-checked="false">已关闭</button>
       </div>
       <div class="row option">
        <div><b>传说副本必捕 100%</b><p class="sub">传说首领 100% 捕获（投球失败后自动补收）</p></div>
@@ -4409,7 +4423,7 @@ function mount() {
     }
     ensurePulse();
   }
-  const SWITCH_NAMES=Object.freeze({ko:'一击必杀',shiny:'普通野外必闪',catchAll:'普通野外必捕',roamShiny:'徘徊精灵必闪',roamCatch:'徘徊精灵必捕 100%',legend:'传说副本必捕',legendShiny:'传说副本必闪'});
+  const SWITCH_NAMES=Object.freeze({ko:'一击必杀',shiny:'普通野外必闪',catchAll:'普通野外必捕',roamShiny:'徘徊精灵必闪',roamCatch:'徘徊精灵必捕 100%',legend:'传说副本必捕',legendShiny:'传说/世界首领必闪'});
   function toggleLiveSwitch(key){
     let stateOn=false;
     if(key==='ko'){ko=!ko;stateOn=ko;}

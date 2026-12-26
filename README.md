@@ -9,7 +9,7 @@
 稳定高倍速 · 全模式 100% 必闪必捕 · 收集解锁整合包 · 手机横屏全视野适配
 
 <p>
-  <a href="https://github.com/beaulooooooo/pokecatch-kit/releases"><img src="https://img.shields.io/badge/Version-v1.1.7-a9f57e?style=for-the-badge&logo=github&logoColor=0b1322&labelColor=132238" alt="Version v1.1.7" /></a>
+  <a href="https://github.com/beaulooooooo/pokecatch-kit/releases"><img src="https://img.shields.io/badge/Version-v1.1.8-a9f57e?style=for-the-badge&logo=github&logoColor=0b1322&labelColor=132238" alt="Version v1.1.8" /></a>
   <img src="https://img.shields.io/badge/Chrome-MV3_扩展-5ee6a8?style=for-the-badge&logo=googlechrome&logoColor=0b1322&labelColor=132238" alt="Chrome MV3" />
   <img src="https://img.shields.io/badge/iPhone-Surge_在线更新-7cc4ff?style=for-the-badge&logo=apple&logoColor=0b1322&labelColor=132238" alt="iPhone Surge" />
   <img src="https://img.shields.io/badge/Safari-用户脚本-ff8b7b?style=for-the-badge&logo=safari&logoColor=0b1322&labelColor=132238" alt="Safari Userscript" />
